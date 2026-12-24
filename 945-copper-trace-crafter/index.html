@@ -1,0 +1,792 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Copper Trace Crafter — 2-Layer PCB Engineering Puzzle</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-dark: #07120E;
+      --panel-bg: rgba(11, 31, 23, 0.94);
+      --panel-border: rgba(45, 160, 112, 0.35);
+      --emerald: #0E5E3F;
+      --gold: #E6B84C;
+      --top-red: #E5484D;
+      --bot-blue: #3B82F6;
+      --text-main: #EDF5F0;
+      --text-dim: #9BB8AA;
+      --pass-green: #10B981;
+      --warn-amber: #F59E0B;
+      --danger-red: #EF4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', system-ui, -apple-system, sans-serif;
+    }
+
+    #app {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    }
+
+    /* TOP HUD BAR */
+    #top-hud {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: var(--panel-bg);
+      border-bottom: 1px solid var(--panel-border);
+      z-index: 10;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .level-nav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(7, 18, 14, 0.72);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 3px 6px;
+    }
+
+    .icon-btn {
+      appearance: none;
+      background: rgba(20, 60, 44, 0.85);
+      color: var(--text-main);
+      border: 1px solid rgba(230, 184, 76, 0.35);
+      border-radius: 6px;
+      min-width: 34px;
+      min-height: 34px;
+      padding: 4px 10px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .icon-btn:hover:not(:disabled) {
+      background: rgba(30, 88, 65, 0.95);
+      border-color: var(--gold);
+    }
+
+    .icon-btn:active:not(:disabled) {
+      transform: scale(0.95);
+    }
+
+    .icon-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .level-title-block {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+      padding: 0 4px;
+    }
+
+    .level-kicker {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+      text-transform: uppercase;
+    }
+
+    .level-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+    }
+
+    #net-chips {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .net-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(7, 18, 14, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: var(--text-main);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .net-chip.connected {
+      border-color: var(--pass-green);
+      background: rgba(16, 185, 129, 0.18);
+    }
+
+    .net-chip.active {
+      box-shadow: 0 0 0 2px rgba(230, 184, 76, 0.7);
+    }
+
+    .net-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* LIVE BANNER / TUTORIAL CALLOUT */
+    #hint-bar {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 6px 14px;
+      background: rgba(10, 38, 28, 0.92);
+      border-bottom: 1px solid rgba(230, 184, 76, 0.25);
+      font-size: 13px;
+      line-height: 1.3;
+      text-align: center;
+      min-height: 32px;
+      z-index: 9;
+    }
+
+    #hint-bar.warn {
+      background: rgba(120, 45, 12, 0.92);
+      border-bottom-color: var(--warn-amber);
+      color: #FEF3C7;
+    }
+
+    #hint-bar.error {
+      background: rgba(127, 29, 29, 0.92);
+      border-bottom-color: var(--danger-red);
+      color: #FEE2E2;
+    }
+
+    #hint-bar.pass {
+      background: rgba(6, 78, 59, 0.95);
+      border-bottom-color: var(--pass-green);
+      color: #D1FAE5;
+    }
+
+    .hint-badge {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(230, 184, 76, 0.22);
+      color: var(--gold);
+      border: 1px solid rgba(230, 184, 76, 0.5);
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+
+    /* CANVAS AREA */
+    #board-wrap {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    #pcb-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* BOTTOM TOOL DOCK */
+    #tool-dock {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--panel-bg);
+      border-top: 1px solid var(--panel-border);
+      z-index: 10;
+    }
+
+    .tool-btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 13px;
+      min-height: 40px;
+      border-radius: 8px;
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      background: rgba(14, 42, 31, 0.92);
+      color: var(--text-main);
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .tool-btn:hover:not(:disabled) {
+      border-color: var(--gold);
+      background: rgba(22, 66, 49, 0.98);
+    }
+
+    .tool-btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .tool-btn:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
+    .tool-btn.active {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 2px rgba(230, 184, 76, 0.35);
+      background: rgba(29, 86, 63, 0.98);
+    }
+
+    .tool-btn.layer-top {
+      border-color: rgba(229, 72, 77, 0.75);
+      background: rgba(127, 29, 29, 0.55);
+    }
+    .tool-btn.layer-top.active {
+      border-color: var(--top-red);
+      box-shadow: 0 0 0 2px rgba(229, 72, 77, 0.45);
+      background: rgba(185, 28, 28, 0.72);
+    }
+
+    .tool-btn.layer-bottom {
+      border-color: rgba(59, 130, 246, 0.75);
+      background: rgba(30, 58, 138, 0.55);
+    }
+    .tool-btn.layer-bottom.active {
+      border-color: var(--bot-blue);
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.45);
+      background: rgba(37, 99, 235, 0.72);
+    }
+
+    .tool-btn.width-power.active {
+      border-color: var(--warn-amber);
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.4);
+      background: rgba(146, 64, 14, 0.75);
+    }
+
+    .tool-btn.erase-active {
+      border-color: #FB7185;
+      box-shadow: 0 0 0 2px rgba(251, 113, 133, 0.4);
+      background: rgba(136, 19, 55, 0.75);
+    }
+
+    .tool-btn.primary-drc {
+      background: linear-gradient(180deg, #10B981, #059669);
+      border-color: #6EE7B7;
+      color: #032219;
+      padding: 8px 18px;
+      font-size: 14px;
+      box-shadow: 0 2px 12px rgba(16, 185, 129, 0.35);
+    }
+
+    .tool-btn.primary-drc:hover {
+      background: linear-gradient(180deg, #34D399, #10B981);
+      border-color: #ECFDF5;
+    }
+
+    .swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      display: inline-block;
+      border: 1.5px solid rgba(255, 255, 255, 0.75);
+    }
+
+    .kbd-tag {
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(0, 0, 0, 0.35);
+      color: rgba(255, 255, 255, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    /* OVERLAYS & MODALS */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(4, 12, 9, 0.76);
+      backdrop-filter: blur(4px);
+      z-index: 40;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 520px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: linear-gradient(160deg, #0D2D21 0%, #091C15 100%);
+      border: 2px solid var(--gold);
+      border-radius: 14px;
+      padding: 22px 24px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.75);
+      position: relative;
+    }
+
+    .modal-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(230, 184, 76, 0.18);
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      margin-bottom: 10px;
+    }
+
+    .modal-title {
+      margin: 0 0 8px 0;
+      font-size: 26px;
+      line-height: 1.15;
+      color: #FFFFFF;
+    }
+
+    .modal-body {
+      margin: 0 0 12px 0;
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--text-main);
+    }
+
+    .modal-analogy {
+      background: rgba(7, 18, 14, 0.65);
+      border-left: 3px solid var(--gold);
+      border-radius: 0 8px 8px 0;
+      padding: 10px 12px;
+      margin: 12px 0;
+      font-size: 14px;
+      line-height: 1.45;
+      color: #D7EAE0;
+    }
+
+    .modal-tip {
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: 8px;
+      padding: 9px 12px;
+      margin: 12px 0 16px 0;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #A7F3D0;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .cta-btn {
+      appearance: none;
+      background: linear-gradient(180deg, #F3CA62, #D99B26);
+      color: #1A1304;
+      border: 2px solid #FFF1B8;
+      border-radius: 10px;
+      padding: 11px 24px;
+      min-height: 44px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 16px;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(230, 184, 76, 0.35);
+      transition: transform 0.08s ease, filter 0.15s ease;
+    }
+
+    .cta-btn:hover {
+      filter: brightness(1.08);
+    }
+
+    .cta-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* TITLE SCREEN SPECIFICS */
+    .title-card {
+      text-align: center;
+      max-width: 540px;
+    }
+
+    .title-logo {
+      font-size: clamp(28px, 5vw, 42px);
+      font-weight: 700;
+      margin: 6px 0 6px 0;
+      letter-spacing: 0.03em;
+      color: #FFFFFF;
+      text-shadow: 0 2px 12px rgba(16, 185, 129, 0.45);
+    }
+
+    .title-sub {
+      font-size: 15px;
+      color: #B7D8C8;
+      margin: 0 0 16px 0;
+      line-height: 1.45;
+    }
+
+    .feature-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin: 0 0 20px 0;
+    }
+
+    .feature-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      background: rgba(7, 18, 14, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    /* GLOSSARY LIST */
+    .glossary-item {
+      background: rgba(7, 18, 14, 0.6);
+      border: 1px solid rgba(45, 160, 112, 0.28);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+
+    .glossary-item h4 {
+      margin: 0 0 4px 0;
+      font-size: 16px;
+      color: var(--gold);
+    }
+
+    .glossary-item p {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: #D7EAE0;
+    }
+
+    body.is-title #top-hud,
+    body.is-title #hint-bar,
+    body.is-title #tool-dock {
+      display: none;
+    }
+
+    /* COMPACT LANDSCAPE PHONE (e.g. 844x390) */
+    @media (max-height: 460px) {
+      #top-hud {
+        padding: 4px 10px;
+      }
+      .level-kicker {
+        display: none;
+      }
+      .level-name {
+        font-size: 13px;
+      }
+      #hint-bar {
+        padding: 3px 10px;
+        font-size: 12px;
+        min-height: 24px;
+      }
+      #tool-dock {
+        padding: 4px 8px;
+        gap: 6px;
+      }
+      .tool-btn {
+        min-height: 36px;
+        padding: 5px 10px;
+        font-size: 12px;
+      }
+      .kbd-tag {
+        display: none;
+      }
+      .overlay {
+        padding: 10px;
+      }
+      .modal-card {
+        padding: 12px 18px;
+        max-height: 94dvh;
+      }
+      .modal-badge {
+        margin-bottom: 6px;
+      }
+      .title-logo {
+        font-size: 24px;
+        margin: 2px 0 4px 0;
+      }
+      .title-sub {
+        font-size: 12.5px;
+        margin: 0 0 10px 0;
+      }
+      .feature-pills {
+        gap: 5px;
+        margin: 0 0 12px 0;
+      }
+      .feature-pill {
+        font-size: 11px;
+        padding: 3px 8px;
+      }
+      .cta-btn {
+        padding: 8px 22px;
+        min-height: 38px;
+        font-size: 14px;
+      }
+      .modal-title {
+        font-size: 20px;
+      }
+      .modal-body, .modal-analogy {
+        font-size: 13px;
+      }
+    }
+
+    /* PORTRAIT PHONE (e.g. 390x844) */
+    @media (max-width: 600px) {
+      #top-hud {
+        flex-wrap: wrap;
+        padding: 6px 10px;
+        gap: 6px;
+      }
+      #net-chips {
+        order: 3;
+        width: 100%;
+        justify-content: flex-start;
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        padding-bottom: 2px;
+      }
+      .icon-btn {
+        min-width: 40px;
+        min-height: 40px;
+      }
+      .tool-btn {
+        min-height: 44px;
+        padding: 8px 11px;
+        font-size: 13px;
+      }
+      .kbd-tag {
+        display: none;
+      }
+      #hint-bar {
+        font-size: 12.5px;
+        padding: 6px 10px;
+      }
+    }
+  </style>
+</head>
+<body class="is-title">
+  <div id="app">
+    <!-- TOP HUD -->
+    <header id="top-hud">
+      <div class="hud-group">
+        <div class="level-nav">
+          <button id="btn-prev-level" class="icon-btn" title="Previous Board" aria-label="Previous Board">◀</button>
+          <div class="level-title-block">
+            <span id="hud-level-kicker" class="level-kicker">BOARD 1 / 5</span>
+            <span id="hud-level-name" class="level-name">First Blink</span>
+          </div>
+          <button id="btn-next-level" class="icon-btn" title="Next Board" aria-label="Next Board">▶</button>
+        </div>
+      </div>
+
+      <div id="net-chips" aria-label="Circuit Nets"></div>
+
+      <div class="hud-group">
+        <button id="btn-glossary" class="icon-btn" title="Engineering Glossary">? Guide</button>
+        <button id="btn-mute" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+      </div>
+    </header>
+
+    <!-- LIVE TUTORIAL & DRC FEEDBACK STRIP -->
+    <div id="hint-bar">
+      <span id="hint-badge" class="hint-badge">GUIDE</span>
+      <span id="hint-text">Drag from a gold pad to its matching pad to lay a copper trace.</span>
+    </div>
+
+    <!-- PCB WORKBENCH CANVAS -->
+    <main id="board-wrap">
+      <canvas id="pcb-canvas"></canvas>
+    </main>
+
+    <!-- BOTTOM TACTILE TOOL DOCK -->
+    <footer id="tool-dock">
+      <button id="btn-layer" class="tool-btn layer-top active" title="Toggle Top (Red) / Bottom (Blue) Layer">
+        <span id="layer-swatch" class="swatch" style="background:#E5484D"></span>
+        <span id="layer-label">Top (Red)</span>
+        <span class="kbd-tag">Tab</span>
+      </button>
+
+      <button id="btn-width" class="tool-btn" title="Toggle Signal (1x) / Wide Power (2x) Width">
+        <span id="width-label">1x Signal</span>
+        <span class="kbd-tag">W</span>
+      </button>
+
+      <button id="btn-via" class="tool-btn" title="Drill Gold Via Hole to Switch Layers">
+        <span>◎ Via</span>
+        <span class="kbd-tag">V</span>
+      </button>
+
+      <button id="btn-erase" class="tool-btn" title="Erase Trace Segments (or Right-Click)">
+        <span>⌫ Erase</span>
+        <span class="kbd-tag">X</span>
+      </button>
+
+      <button id="btn-undo" class="tool-btn" title="Undo Last Action">
+        <span>↶ Undo</span>
+        <span class="kbd-tag">Z</span>
+      </button>
+
+      <button id="btn-clear" class="tool-btn" title="Clear All Traces on Board">
+        <span>Clear</span>
+      </button>
+
+      <button id="btn-drc" class="tool-btn primary-drc" title="Run Design Rule Check and Fabricate">
+        <span id="drc-btn-label">✓ Run DRC &amp; Fabricate</span>
+      </button>
+    </footer>
+  </div>
+
+  <!-- TITLE OVERLAY -->
+  <div id="title-overlay" class="overlay">
+    <div class="modal-card title-card">
+      <div class="modal-badge">2-LAYER PCB ENGINEERING LAB</div>
+      <h1 class="title-logo">COPPER TRACE CRAFTER</h1>
+      <p class="title-sub">
+        Route clean red &amp; blue copper paths on a real two-layer circuit board.
+        Drill vias to cross wires safely, widen high-current power rails, and shield
+        delicate sensors from clock noise!
+      </p>
+      <div class="feature-pills">
+        <span class="feature-pill"><span class="swatch" style="background:#E5484D"></span> Top Red Layer</span>
+        <span class="feature-pill"><span class="swatch" style="background:#3B82F6"></span> Bottom Blue Layer</span>
+        <span class="feature-pill"><span class="swatch" style="background:#E6B84C"></span> Gold Vias</span>
+        <span class="feature-pill"><span class="swatch" style="background:#10B981"></span> Automated DRC</span>
+      </div>
+      <button id="btn-start" class="cta-btn">Start Routing</button>
+    </div>
+  </div>
+
+  <!-- CONCEPT EXPLANATION MODAL -->
+  <div id="concept-overlay" class="overlay hidden">
+    <div class="modal-card">
+      <div id="concept-badge" class="modal-badge">NEW CONCEPT</div>
+      <h2 id="concept-title" class="modal-title">Copper Traces</h2>
+      <p id="concept-summary" class="modal-body"></p>
+      <div id="concept-analogy" class="modal-analogy"></div>
+      <div id="concept-tip" class="modal-tip"></div>
+      <div class="modal-actions">
+        <button id="btn-concept-ok" class="cta-btn">Got it!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GLOSSARY MODAL -->
+  <div id="glossary-overlay" class="overlay hidden">
+    <div class="modal-card">
+      <div class="modal-badge">ENGINEER'S FIELD GUIDE</div>
+      <h2 class="modal-title">PCB Engineering Glossary</h2>
+      <p class="modal-body" style="color:var(--text-dim);font-size:13.5px;">
+        Plain-language definitions for real circuit board engineering terms.
+      </p>
+      <div id="glossary-list"></div>
+      <div class="modal-actions">
+        <button id="btn-glossary-close" class="cta-btn">Back to Board</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ALL BOARDS COMPLETE / VICTORY MODAL -->
+  <div id="victory-overlay" class="overlay hidden">
+    <div class="modal-card title-card">
+      <div class="modal-badge">CERTIFIED PCB ENGINEER</div>
+      <h2 class="modal-title">All 5 Boards Fabricated!</h2>
+      <p class="modal-body">
+        Outstanding engineering! You mastered two-layer via routing, wide high-current
+        power rails, clock-to-analog crosstalk isolation, and automated Design Rule Checks.
+      </p>
+      <div class="modal-tip" id="victory-score-text">Engineering Score: 500</div>
+      <div class="modal-actions" style="justify-content:center;">
+        <button id="btn-replay-all" class="cta-btn">Replay from Board 1</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

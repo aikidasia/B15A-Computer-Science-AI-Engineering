@@ -1,0 +1,995 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Bridge Resonance Lab</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #06101c;
+      --panel-bg: rgba(8, 19, 34, 0.88);
+      --panel-border: rgba(56, 242, 255, 0.34);
+      --cyan: #38f2ff;
+      --amber: #ff9442;
+      --danger: #ff3b5c;
+      --safe: #2ee59d;
+      --text-main: #eef7ff;
+      --text-dim: #9db8d1;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'ChakraPetch', system-ui, sans-serif;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      touch-action: none;
+    }
+
+    /* Overlay root */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(12px + var(--safe-top)) calc(14px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(14px + var(--safe-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    #ui-layer.modal-open {
+      display: none;
+    }
+
+    /* Top HUD Bar */
+    #top-hud {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-cluster {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-plate {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .scenario-badge {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 170px;
+    }
+
+    .scenario-kicker {
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    .scenario-name {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.15;
+    }
+
+    /* Meters Plate */
+    .meters-plate {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .meter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 132px;
+    }
+
+    .meter-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+    }
+
+    .meter-val {
+      font-family: 'SpaceMono', monospace;
+      font-size: 13px;
+      color: var(--text-main);
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.09);
+      border-radius: 99px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 99px;
+      transition: width 0.08s linear, background-color 0.2s ease;
+    }
+
+    #stress-fill {
+      background: linear-gradient(90deg, var(--safe), var(--amber), var(--danger));
+    }
+
+    #stability-fill {
+      background: linear-gradient(90deg, #1bb8ff, var(--safe));
+    }
+
+    .hud-btn {
+      pointer-events: auto;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      color: var(--text-main);
+      font-family: 'ChakraPetch', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      padding: 9px 13px;
+      min-height: 44px;
+      min-width: 44px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+    }
+
+    .hud-btn:hover, .hud-btn:focus-visible {
+      border-color: var(--cyan);
+      background: rgba(16, 40, 68, 0.95);
+      outline: none;
+    }
+
+    .hud-btn:active {
+      transform: scale(0.96);
+    }
+
+    .hud-btn.accent {
+      background: linear-gradient(135deg, #0b6d8a, #17a5c8);
+      border-color: #6df8ff;
+      color: #ffffff;
+    }
+
+    .hud-btn.amber {
+      background: linear-gradient(135deg, #9a4a12, #d96c1f);
+      border-color: #ffc285;
+      color: #ffffff;
+    }
+
+    /* Mentor Guidance Strip (paired above bottom control deck) */
+    #bottom-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    #mentor-strip {
+      max-width: 720px;
+      width: min(100%, 720px);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(7, 18, 33, 0.92);
+      border: 1px solid rgba(56, 242, 255, 0.5);
+      border-radius: 12px;
+      padding: 7px 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    }
+
+    #mentor-strip img {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      border: 2px solid var(--cyan);
+      background: radial-gradient(circle at 50% 40%, #1d3c5c, #081322);
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    .mentor-strip-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .mentor-strip-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 2px;
+    }
+
+    .mentor-strip-text {
+      font-size: 14px;
+      line-height: 1.3;
+      color: var(--text-main);
+    }
+
+    /* Bottom Engineering Console */
+    #control-deck {
+      width: min(100%, 980px);
+      margin: 0 auto;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    #control-deck.has-wind-control {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .ctrl-card {
+      background: rgba(14, 30, 50, 0.72);
+      border: 1px solid rgba(157, 184, 209, 0.22);
+      border-radius: 10px;
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .ctrl-card.highlight {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 2px rgba(56, 242, 255, 0.35), 0 0 18px rgba(56, 242, 255, 0.28);
+      animation: pulseGlow 1.3s ease-in-out infinite;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 2px rgba(56, 242, 255, 0.3), 0 0 14px rgba(56, 242, 255, 0.25); }
+      50% { box-shadow: 0 0 0 3px rgba(56, 242, 255, 0.65), 0 0 24px rgba(56, 242, 255, 0.5); }
+    }
+
+    .ctrl-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .ctrl-label {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--text-main);
+    }
+
+    .ctrl-readout {
+      font-family: 'SpaceMono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--cyan);
+      white-space: nowrap;
+    }
+
+    .ctrl-readout.amber { color: var(--amber); }
+    .ctrl-readout.safe { color: var(--safe); }
+
+    .ctrl-hint {
+      font-size: 12px;
+      color: var(--text-dim);
+      line-height: 1.2;
+    }
+
+    input[type="range"].eng-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 30px;
+      background: transparent;
+      cursor: pointer;
+      margin: 0;
+      touch-action: pan-x;
+    }
+
+    input[type="range"].eng-slider::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(56, 242, 255, 0.28);
+    }
+
+    input[type="range"].eng-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #b8fcff, #1fc5e8);
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 12px rgba(56, 242, 255, 0.75);
+      margin-top: -9px;
+    }
+
+    input[type="range"].eng-slider.amber-slider::-webkit-slider-thumb {
+      background: radial-gradient(circle at 35% 35%, #ffe3b8, #ff852b);
+      box-shadow: 0 0 12px rgba(255, 148, 66, 0.75);
+    }
+
+    input[type="range"].eng-slider.safe-slider::-webkit-slider-thumb {
+      background: radial-gradient(circle at 35% 35%, #c7ffea, #21cf8a);
+      box-shadow: 0 0 12px rgba(46, 229, 157, 0.75);
+    }
+
+    /* Fullscreen overlays: Title, Concept Modal, Result Modal, Glossary */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: calc(16px + var(--safe-top)) calc(16px + var(--safe-right)) calc(16px + var(--safe-bottom)) calc(16px + var(--safe-left));
+      background: radial-gradient(circle at 50% 42%, rgba(7, 22, 42, 0.56), rgba(4, 10, 18, 0.84));
+      pointer-events: auto;
+    }
+
+    #title-overlay {
+      background: radial-gradient(circle at 50% 45%, rgba(6, 18, 34, 0.36), rgba(4, 10, 18, 0.78));
+    }
+
+    .title-card {
+      max-width: 620px;
+      width: min(94vw, 620px);
+      background: rgba(7, 18, 34, 0.86);
+      border: 1.5px solid rgba(56, 242, 255, 0.5);
+      border-radius: 18px;
+      padding: 26px 28px;
+      text-align: center;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.7), 0 0 40px rgba(56, 242, 255, 0.14);
+    }
+
+    .title-kicker {
+      display: inline-block;
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--amber);
+      background: rgba(255, 148, 66, 0.14);
+      border: 1px solid rgba(255, 148, 66, 0.45);
+      border-radius: 99px;
+      padding: 4px 12px;
+      margin-bottom: 10px;
+    }
+
+    .title-main {
+      margin: 0 0 8px;
+      font-size: clamp(26px, 4.1vw, 41px);
+      line-height: 1.08;
+      letter-spacing: 0.03em;
+      color: #ffffff;
+      text-shadow: 0 0 24px rgba(56, 242, 255, 0.45);
+    }
+
+    .title-sub {
+      margin: 0 auto 18px;
+      max-width: 520px;
+      font-size: 16px;
+      line-height: 1.45;
+      color: #c8dff2;
+    }
+
+    .title-pills {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+
+    .title-pill {
+      font-size: 13px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 8px;
+      background: rgba(56, 242, 255, 0.1);
+      border: 1px solid rgba(56, 242, 255, 0.3);
+      color: var(--cyan);
+    }
+
+    .primary-cta {
+      font-family: 'ChakraPetch', sans-serif;
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #031521;
+      background: linear-gradient(135deg, #4df5ff, #27d6b3);
+      border: 2px solid #bdfcff;
+      border-radius: 12px;
+      padding: 14px 30px;
+      min-height: 52px;
+      cursor: pointer;
+      box-shadow: 0 8px 26px rgba(56, 242, 255, 0.38);
+      transition: transform 0.12s ease, box-shadow 0.15s ease;
+    }
+
+    .primary-cta:hover, .primary-cta:focus-visible {
+      transform: translateY(-1px);
+      box-shadow: 0 12px 32px rgba(56, 242, 255, 0.55);
+      outline: none;
+    }
+
+    .primary-cta:active {
+      transform: scale(0.97);
+    }
+
+    /* Concept / Mentor Modal */
+    .modal-card {
+      max-width: 600px;
+      width: min(94vw, 600px);
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: rgba(8, 20, 36, 0.96);
+      border: 1.5px solid rgba(56, 242, 255, 0.55);
+      border-radius: 16px;
+      padding: 20px 22px;
+      box-shadow: 0 20px 56px rgba(0, 0, 0, 0.78);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .modal-portrait {
+      width: 72px;
+      height: 72px;
+      border-radius: 14px;
+      border: 2px solid var(--cyan);
+      background: radial-gradient(circle at 50% 35%, #1d3c5c, #081322);
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    .modal-kicker {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--amber);
+      margin-bottom: 3px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 22px;
+      line-height: 1.15;
+      color: #ffffff;
+    }
+
+    .modal-body {
+      font-size: 15px;
+      line-height: 1.5;
+      color: #d7e8f7;
+      margin-bottom: 14px;
+    }
+
+    .real-world-box {
+      background: rgba(56, 242, 255, 0.08);
+      border-left: 3px solid var(--cyan);
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: #c2e7f5;
+      margin-bottom: 16px;
+    }
+
+    .real-world-box strong {
+      color: var(--cyan);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Glossary & Scenario Selector list */
+    .glossary-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .glossary-item {
+      background: rgba(14, 32, 54, 0.85);
+      border: 1px solid rgba(56, 242, 255, 0.24);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .glossary-item h4 {
+      margin: 0 0 4px;
+      font-size: 16px;
+      color: var(--cyan);
+    }
+
+    .glossary-item p {
+      margin: 0 0 6px;
+      font-size: 14px;
+      line-height: 1.4;
+      color: #d6e7f7;
+    }
+
+    .glossary-item .rw-tag {
+      font-size: 13px;
+      color: #ffd3a3;
+    }
+
+    .scenario-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .scenario-option {
+      pointer-events: auto;
+      text-align: left;
+      background: rgba(14, 32, 54, 0.88);
+      border: 1px solid rgba(56, 242, 255, 0.3);
+      border-radius: 10px;
+      padding: 11px 13px;
+      color: var(--text-main);
+      font-family: 'ChakraPetch', sans-serif;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .scenario-option:hover {
+      border-color: var(--cyan);
+      transform: translateY(-1px);
+    }
+
+    .scenario-option.active {
+      border-color: var(--safe);
+      background: rgba(18, 52, 62, 0.9);
+    }
+
+    .scenario-option .sc-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 3px;
+      color: #ffffff;
+    }
+
+    .scenario-option .sc-desc {
+      font-size: 13px;
+      color: var(--text-dim);
+      line-height: 1.3;
+    }
+
+    /* Responsive adjustments for narrow & phone viewports */
+    @media (max-width: 860px) {
+      #ui-layer {
+        padding: calc(8px + var(--safe-top)) calc(8px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(8px + var(--safe-left));
+      }
+      .hud-plate {
+        padding: 6px 9px;
+      }
+      .scenario-badge {
+        min-width: 135px;
+      }
+      .scenario-name {
+        font-size: 14px;
+      }
+      .meter-group {
+        min-width: 106px;
+      }
+      #control-deck {
+        padding: 8px 10px;
+        gap: 8px;
+      }
+      .ctrl-card {
+        padding: 7px 9px;
+      }
+      .ctrl-hint {
+        display: none;
+      }
+    }
+
+    @media (max-width: 600px) {
+      #control-deck, #control-deck.has-wind-control {
+        grid-template-columns: 1fr;
+        gap: 6px;
+        padding: 8px;
+      }
+      .ctrl-card {
+        padding: 6px 10px;
+        gap: 2px;
+      }
+      #mentor-strip {
+        padding: 6px 10px;
+        gap: 8px;
+      }
+      #mentor-strip img {
+        width: 40px;
+        height: 40px;
+      }
+      .mentor-strip-text {
+        font-size: 13px;
+      }
+      .hud-btn {
+        font-size: 13px;
+        padding: 7px 10px;
+      }
+    }
+
+    /* Compact landscape phones (844x390) */
+    @media (max-height: 440px) {
+      #ui-layer {
+        padding: 5px 8px;
+      }
+      #top-hud {
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: 6px;
+      }
+      .hud-cluster {
+        flex-wrap: nowrap;
+        gap: 6px;
+      }
+      .hud-plate {
+        padding: 4px 8px;
+      }
+      .scenario-badge {
+        min-width: 0;
+      }
+      .scenario-kicker {
+        display: none;
+      }
+      .scenario-name {
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      .meters-plate {
+        gap: 10px;
+        flex-wrap: nowrap;
+      }
+      .meter-group {
+        min-width: 96px;
+      }
+      .meter-header {
+        font-size: 10px;
+      }
+      .meter-val {
+        font-size: 11px;
+      }
+      .hud-btn {
+        font-size: 12px;
+        padding: 4px 9px;
+        min-height: 34px;
+        white-space: nowrap;
+      }
+      #bottom-stack {
+        gap: 4px;
+      }
+      #mentor-strip {
+        padding: 4px 10px;
+      }
+      #mentor-strip img {
+        width: 32px;
+        height: 32px;
+      }
+      .mentor-strip-title {
+        display: none;
+      }
+      .mentor-strip-text {
+        font-size: 12px;
+      }
+      #control-deck {
+        padding: 5px 8px;
+        gap: 6px;
+      }
+      .ctrl-card {
+        padding: 4px 8px;
+        gap: 2px;
+      }
+      .ctrl-hint {
+        display: none;
+      }
+      input[type="range"].eng-slider {
+        height: 22px;
+      }
+      .title-card {
+        padding: 16px 20px;
+      }
+      .title-sub {
+        font-size: 14px;
+        margin-bottom: 12px;
+      }
+      .title-pills {
+        margin-bottom: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-layer">
+    <!-- Top HUD -->
+    <div id="top-hud" class="hidden">
+      <div class="hud-cluster">
+        <div class="hud-plate scenario-badge">
+          <span class="scenario-kicker" id="hud-scenario-kicker">TEST 1 OF 4</span>
+          <span class="scenario-name" id="hud-scenario-name">Wind-Tunnel Calibration</span>
+        </div>
+        <div class="hud-plate meters-plate">
+          <div class="meter-group">
+            <div class="meter-header">
+              <span>Deck Stress</span>
+              <span class="meter-val" id="hud-stress-val">0%</span>
+            </div>
+            <div class="meter-track"><div class="meter-fill" id="stress-fill"></div></div>
+          </div>
+          <div class="meter-group">
+            <div class="meter-header">
+              <span id="hud-stability-label">Stability Test</span>
+              <span class="meter-val" id="hud-stability-val">0.0 / 10s</span>
+            </div>
+            <div class="meter-track"><div class="meter-fill" id="stability-fill"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-cluster">
+        <button class="hud-btn" id="btn-scenarios" title="Switch Test Scenario">Scenarios</button>
+        <button class="hud-btn" id="btn-glossary" title="Engineering Field Glossary">? Glossary</button>
+        <button class="hud-btn" id="btn-mute" title="Toggle Audio">SFX On</button>
+      </div>
+    </div>
+
+    <!-- Bottom Stack: Mentor Guidance + Engineering Controls -->
+    <div id="bottom-stack">
+      <!-- Mentor Guidance Strip -->
+      <div id="mentor-strip" class="hidden interactive">
+        <img src="assets/sprites/mentor_portrait.png" alt="Dr. Elena Vance">
+        <div class="mentor-strip-body">
+          <div class="mentor-strip-title" id="mentor-strip-title">DR. ELENA VANCE • STRUCTURAL MENTOR</div>
+          <div class="mentor-strip-text" id="mentor-strip-text">Watch the glowing waveforms. Let's stabilize the span!</div>
+        </div>
+      </div>
+
+      <!-- Bottom Engineering Control Deck -->
+      <div id="control-deck" class="hidden interactive">
+        <div class="ctrl-card" id="card-stiffness">
+          <div class="ctrl-top">
+            <span class="ctrl-label">Deck Stiffness</span>
+            <span class="ctrl-readout" id="val-stiffness">1.05 Hz</span>
+          </div>
+          <input type="range" id="slider-stiffness" class="eng-slider" min="0" max="100" step="1" value="40" aria-label="Deck Stiffness">
+          <div class="ctrl-hint">Shifts bridge natural frequency away from storm vortices</div>
+        </div>
+
+        <div class="ctrl-card" id="card-vents">
+          <div class="ctrl-top">
+            <span class="ctrl-label">Truss Wind-Vents</span>
+            <span class="ctrl-readout safe" id="val-vents">0% Open</span>
+          </div>
+          <input type="range" id="slider-vents" class="eng-slider safe-slider" min="0" max="100" step="5" value="0" aria-label="Truss Wind-Vents">
+          <div class="ctrl-hint">Opens deck airflow slots to weaken vortex shedding</div>
+        </div>
+
+        <div class="ctrl-card" id="card-dampers">
+          <div class="ctrl-top">
+            <span class="ctrl-label">Hydraulic Dampers</span>
+            <span class="ctrl-readout amber" id="val-dampers">10%</span>
+          </div>
+          <input type="range" id="slider-dampers" class="eng-slider amber-slider" min="0" max="100" step="5" value="10" aria-label="Hydraulic Dampers">
+          <div class="ctrl-hint">Absorbs vibration energy to shrink deck oscillation</div>
+        </div>
+
+        <div class="ctrl-card hidden" id="card-wind">
+          <div class="ctrl-top">
+            <span class="ctrl-label">Storm Wind Speed</span>
+            <span class="ctrl-readout amber" id="val-wind">42 mph</span>
+          </div>
+          <input type="range" id="slider-wind" class="eng-slider amber-slider" min="15" max="95" step="1" value="42" aria-label="Storm Wind Speed">
+          <div class="ctrl-hint">Sandbox control: drive vortex shedding frequency</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Overlay -->
+  <div id="title-overlay" class="overlay-backdrop">
+    <div class="title-card">
+      <div class="title-kicker">Structural Dynamics &amp; Aeroelasticity Lab</div>
+      <h1 class="title-main">BRIDGE RESONANCE LAB</h1>
+      <p class="title-sub">
+        Even a steady crosswind can tear a suspension bridge apart when vortex shedding matches its natural frequency. Tune deck stiffness, open wind-vents, and engage hydraulic dampers to defeat destructive flutter.
+      </p>
+      <div class="title-pills">
+        <span class="title-pill">Live Wave Oscilloscope</span>
+        <span class="title-pill">Guided Mentor Lab</span>
+        <span class="title-pill">4 Storm Tests + Sandbox</span>
+      </div>
+      <button id="btn-start" class="primary-cta">Enter Wind Lab</button>
+    </div>
+  </div>
+
+  <!-- Concept Explanation / Mentor Modal -->
+  <div id="concept-modal" class="overlay-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <img class="modal-portrait" src="assets/sprites/mentor_portrait.png" alt="Dr. Elena Vance">
+        <div>
+          <div class="modal-kicker" id="concept-kicker">ENGINEERING BRIEFING</div>
+          <h2 class="modal-title" id="concept-title">Natural Frequency</h2>
+        </div>
+      </div>
+      <div class="modal-body" id="concept-body"></div>
+      <div class="real-world-box" id="concept-realworld"></div>
+      <div class="modal-actions">
+        <button id="btn-concept-ok" class="primary-cta">Got It — Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scenario Complete / Failure Modal -->
+  <div id="result-modal" class="overlay-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <img class="modal-portrait" src="assets/sprites/mentor_portrait.png" alt="Dr. Elena Vance">
+        <div>
+          <div class="modal-kicker" id="result-kicker">TEST COMPLETE</div>
+          <h2 class="modal-title" id="result-title">Bridge Stabilized!</h2>
+        </div>
+      </div>
+      <div class="modal-body" id="result-body"></div>
+      <div class="real-world-box" id="result-summary"></div>
+      <div class="modal-actions">
+        <button id="btn-result-retry" class="hud-btn">Replay Test</button>
+        <button id="btn-result-next" class="primary-cta">Next Scenario</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Glossary Modal -->
+  <div id="glossary-modal" class="overlay-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <img class="modal-portrait" src="assets/sprites/mentor_portrait.png" alt="Dr. Elena Vance">
+        <div>
+          <div class="modal-kicker">FIELD REFERENCE</div>
+          <h2 class="modal-title">Structural Dynamics Glossary</h2>
+        </div>
+      </div>
+      <div class="glossary-list" id="glossary-list"></div>
+      <div class="modal-actions">
+        <button id="btn-glossary-close" class="primary-cta">Back to Lab</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scenario Picker Modal -->
+  <div id="scenario-modal" class="overlay-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <img class="modal-portrait" src="assets/sprites/mentor_portrait.png" alt="Dr. Elena Vance">
+        <div>
+          <div class="modal-kicker">WIND TUNNEL SCENARIOS</div>
+          <h2 class="modal-title">Select Engineering Test</h2>
+        </div>
+      </div>
+      <div class="scenario-grid" id="scenario-grid"></div>
+      <div class="modal-actions">
+        <button id="btn-scenario-close" class="hud-btn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

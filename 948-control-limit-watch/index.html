@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Control Limit Watch — SPC Quality Engineering</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Telemetry Bar -->
+    <header id="hud-bar" class="hud-bar hidden" aria-label="Factory Telemetry HUD">
+      <div class="hud-group hud-shift">
+        <span id="hud-shift-badge" class="badge badge-shift">SHIFT 1</span>
+        <div class="shift-progress-wrap">
+          <div class="shift-progress-label">
+            <span id="hud-shift-name">Bearing Watch</span>
+            <span id="hud-timer" class="mono">01:00</span>
+          </div>
+          <div class="progress-track">
+            <div id="hud-progress-fill" class="progress-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group hud-stats">
+        <div class="stat-pill" title="Overall Factory Efficiency">
+          <span class="stat-label">EFFICIENCY</span>
+          <span id="hud-efficiency" class="stat-value mono text-teal">100%</span>
+        </div>
+        <div class="stat-pill" title="Batches Saved via Calibration">
+          <span class="stat-label">SAVED</span>
+          <span id="hud-saved" class="stat-value mono text-emerald">0</span>
+        </div>
+        <div class="stat-pill" title="Scrapped Batches from Limit Breaches">
+          <span class="stat-label">SCRAP</span>
+          <span id="hud-scrap" class="stat-value mono text-red">0</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-actions">
+        <button id="btn-glossary" class="icon-btn" type="button" title="SPC Field Guide (H)" aria-label="Open SPC Field Guide">
+          <span class="btn-icon">?</span>
+          <span class="btn-text-desktop">GUIDE</span>
+        </button>
+        <button id="btn-mute" class="icon-btn" type="button" title="Toggle Audio (M)" aria-label="Toggle Audio">
+          <span id="mute-icon" class="btn-icon">♪</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Interactive Tutorial Strip (Docked cleanly below HUD, zero overlap) -->
+    <aside id="tutorial-banner" class="tutorial-banner hidden" role="dialog" aria-label="Interactive Tutorial">
+      <div class="tutorial-main">
+        <div class="tutorial-step-row">
+          <span id="tutorial-step-pill" class="badge badge-sky">TUTORIAL 1/4</span>
+          <h3 id="tutorial-title" class="tutorial-title">Reading the SPC Chart</h3>
+        </div>
+        <p id="tutorial-body" class="tutorial-body"></p>
+      </div>
+      <div class="tutorial-actions">
+        <span id="tutorial-action-hint" class="tutorial-action-hint"></span>
+        <div class="tutorial-btns">
+          <button id="btn-skip-tutorial" class="text-link-btn" type="button">Skip</button>
+          <button id="btn-tutorial-next" class="primary-btn btn-sm" type="button">NEXT</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Live Factory Dashboard Workspace -->
+    <main id="dashboard" class="dashboard" aria-label="Live SPC Production Lines">
+      <div id="lines-grid" class="lines-grid single-line">
+        <!-- Line A Card -->
+        <section id="line-card-0" class="line-card" data-line="0">
+          <div class="line-header">
+            <div class="line-title-group">
+              <span id="line-led-0" class="status-led led-nominal"></span>
+              <div>
+                <h2 id="line-name-0" class="line-name">LINE A · GEAR MILL</h2>
+                <p id="line-metric-0" class="line-metric">Diameter Tolerance · Target 50.00 mm</p>
+              </div>
+            </div>
+            <div class="line-readout">
+              <span id="line-status-0" class="status-tag tag-nominal">NOMINAL</span>
+              <span id="line-last-val-0" class="mono last-val">50.00 mm</span>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="chart-canvas-0" class="chart-canvas"></canvas>
+          </div>
+          <div class="line-footer">
+            <div id="line-hint-0" class="line-hint">Watch for steady drift or widening spread</div>
+            <button id="btn-calibrate-0" class="calibrate-btn" type="button">
+              <span class="cal-label">CALIBRATE LINE A</span>
+              <span class="cal-hotkey" data-desktop="SPACE / 1" data-touch="TAP">SPACE</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Line B Card (Unlocked in Shift 2+) -->
+        <section id="line-card-1" class="line-card hidden" data-line="1">
+          <div class="line-header">
+            <div class="line-title-group">
+              <span id="line-led-1" class="status-led led-nominal"></span>
+              <div>
+                <h2 id="line-name-1" class="line-name">LINE B · SHAFT LATHE</h2>
+                <p id="line-metric-1" class="line-metric">Shaft Length · Target 120.00 mm</p>
+              </div>
+            </div>
+            <div class="line-readout">
+              <span id="line-status-1" class="status-tag tag-nominal">NOMINAL</span>
+              <span id="line-last-val-1" class="mono last-val">120.00 mm</span>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="chart-canvas-1" class="chart-canvas"></canvas>
+          </div>
+          <div class="line-footer">
+            <div id="line-hint-1" class="line-hint">Monitor variance and trend lines</div>
+            <button id="btn-calibrate-1" class="calibrate-btn" type="button">
+              <span class="cal-label">CALIBRATE LINE B</span>
+              <span class="cal-hotkey" data-desktop="2" data-touch="TAP">2</span>
+            </button>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Toast Notification Banner -->
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <!-- Title Screen Overlay (Over Live Animated SPC Dashboard) -->
+    <div id="title-overlay" class="overlay title-overlay">
+      <div class="title-card">
+        <div class="title-eyebrow">SIX-SIGMA QUALITY ENGINEERING</div>
+        <h1 class="game-title">CONTROL LIMIT WATCH</h1>
+        <p class="title-subtitle">
+          Monitor live factory telemetry, tell harmless random noise apart from real machine drift, and recalibrate sensors before defective parts ship.
+        </p>
+        <div class="title-metrics" id="title-best-stats">
+          <div class="title-metric-item">
+            <span class="tm-label">BEST EFFICIENCY</span>
+            <span id="title-best-eff" class="tm-val mono">--%</span>
+          </div>
+          <div class="title-metric-item">
+            <span class="tm-label">SHIFTS CLEARED</span>
+            <span id="title-shifts-cleared" class="tm-val mono">0 / 3</span>
+          </div>
+        </div>
+        <div class="title-actions">
+          <button id="btn-start" class="primary-btn btn-lg" type="button">START SHIFT 1</button>
+          <div id="shift-select-row" class="shift-select-row hidden">
+            <button class="shift-chip" data-shift="0" type="button">Shift 1</button>
+            <button class="shift-chip" data-shift="1" type="button">Shift 2</button>
+            <button class="shift-chip" data-shift="2" type="button">Shift 3</button>
+          </div>
+        </div>
+        <div class="title-legend">
+          <span class="legend-chip"><i class="dot dot-teal"></i> Safe Band (±1σ)</span>
+          <span class="legend-chip"><i class="dot dot-amber"></i> Watch Zone (±2σ)</span>
+          <span class="legend-chip"><i class="dot dot-red"></i> Control Limit (±3σ)</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Timed Valve Calibration Minigame Modal -->
+    <div id="calibration-modal" class="overlay modal-overlay hidden" role="dialog" aria-modal="true" aria-label="Valve Calibration Minigame">
+      <div class="modal-card cal-card">
+        <div class="cal-header">
+          <div>
+            <span id="cal-mode-badge" class="badge badge-sky">PREVENTIVE CALIBRATION</span>
+            <h2 id="cal-line-title" class="modal-title">LINE A · SENSOR VALVE LOCK</h2>
+          </div>
+          <div class="cal-timer-box">
+            <span class="cal-timer-label">TIME</span>
+            <span id="cal-timer-val" class="mono cal-timer-val">10.0s</span>
+          </div>
+        </div>
+
+        <!-- Shift 3 Root-Cause Diagnostic Bonus -->
+        <div id="cal-root-cause-panel" class="root-cause-panel hidden">
+          <p class="rc-prompt">Step 1 · Root-Cause Bonus: What caused this chart pattern?</p>
+          <div class="rc-options" id="rc-options">
+            <button class="rc-btn" data-cause="bearing" type="button">Worn Bearing<small>Steady Up/Down Drift</small></button>
+            <button class="rc-btn" data-cause="fixture" type="button">Loose Fixture<small>Widening Swings</small></button>
+            <button class="rc-btn" data-cause="thermal" type="button">Thermal Offset<small>Sudden Step Jump</small></button>
+          </div>
+        </div>
+
+        <!-- Rotating Valve Canvas -->
+        <div id="cal-dial-stage" class="cal-dial-stage">
+          <canvas id="valve-canvas" class="valve-canvas"></canvas>
+          <div class="cal-progress-dots" id="cal-valves-indicator">
+            <span class="valve-pip" data-idx="0">VALVE 1</span>
+            <span class="valve-pip" data-idx="1">VALVE 2</span>
+            <span class="valve-pip" data-idx="2">VALVE 3</span>
+          </div>
+          <p id="cal-feedback" class="cal-feedback">Lock the rotating needle inside the glowing green zone!</p>
+          <button id="btn-valve-lock" class="primary-btn btn-lg cal-lock-btn" type="button">
+            LOCK VALVE <span class="cal-hotkey-inline" data-desktop="[SPACE]" data-touch="">[SPACE]</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Educational Concept Pop-up Wizard / Glossary Modal -->
+    <div id="concept-modal" class="overlay modal-overlay hidden" role="dialog" aria-modal="true" aria-label="Engineering Concept Guide">
+      <div class="modal-card concept-card">
+        <span id="concept-badge" class="badge badge-teal">ENGINEERING CONCEPT</span>
+        <h2 id="concept-title" class="modal-title">Control Limits (UCL / LCL)</h2>
+        <div id="concept-body" class="concept-body"></div>
+        <div id="concept-tip" class="concept-tip"></div>
+        <div class="modal-actions">
+          <button id="btn-concept-ok" class="primary-btn" type="button">GOT IT</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Shift Complete / Game Over Summary Modal -->
+    <div id="summary-modal" class="overlay modal-overlay hidden" role="dialog" aria-modal="true" aria-label="Shift Summary">
+      <div class="modal-card summary-card">
+        <span id="summary-badge" class="badge badge-emerald">SHIFT COMPLETE</span>
+        <h2 id="summary-title" class="modal-title">Shift 1 Cleared!</h2>
+        <div class="summary-grade-row">
+          <div id="summary-grade" class="grade-stamp">A</div>
+          <p id="summary-takeaway" class="summary-takeaway"></p>
+        </div>
+        <div class="summary-stats-grid">
+          <div class="s-stat">
+            <span class="s-label">EFFICIENCY</span>
+            <span id="sum-eff" class="s-val mono">92%</span>
+          </div>
+          <div class="s-stat">
+            <span class="s-label">BATCHES SAVED</span>
+            <span id="sum-saved" class="s-val mono text-emerald">4</span>
+          </div>
+          <div class="s-stat">
+            <span class="s-label">SCRAP REJECTED</span>
+            <span id="sum-scrap" class="s-val mono text-red">0</span>
+          </div>
+          <div class="s-stat">
+            <span class="s-label">FALSE ALARMS</span>
+            <span id="sum-false" class="s-val mono text-amber">0</span>
+          </div>
+        </div>
+        <div class="modal-actions summary-actions">
+          <button id="btn-summary-replay" class="secondary-btn" type="button">REPLAY SHIFT</button>
+          <button id="btn-summary-next" class="primary-btn" type="button">NEXT SHIFT</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

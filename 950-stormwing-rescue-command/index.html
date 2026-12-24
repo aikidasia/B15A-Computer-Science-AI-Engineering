@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>StormWing Rescue Command</title>
+  <link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+  <div id="app" class="app-shell is-title-screen">
+    <!-- Top Telemetry & Pipeline Header -->
+    <header id="top-bar" class="top-bar" aria-label="Mission Command Header">
+      <div class="brand-block">
+        <div class="brand-emblem" aria-hidden="true">SW</div>
+        <div class="brand-text">
+          <span class="brand-title">STORMWING</span>
+          <span class="brand-sub">RESCUE COMMAND</span>
+        </div>
+      </div>
+
+      <!-- 4-Station Linked Flow Pipeline -->
+      <nav id="pipeline-nav" class="pipeline-nav" aria-label="Engineering Stations">
+        <button class="pipe-node" data-station="1" type="button">
+          <span class="pipe-num">01</span>
+          <span class="pipe-label">Hardware</span>
+          <span class="pipe-status" id="status-1">ACTIVE</span>
+        </button>
+        <span class="pipe-arrow" id="arrow-1-2" aria-hidden="true">➜</span>
+        <button class="pipe-node" data-station="2" type="button">
+          <span class="pipe-num">02</span>
+          <span class="pipe-label">Aero</span>
+          <span class="pipe-status" id="status-2">LOCKED</span>
+        </button>
+        <span class="pipe-arrow" id="arrow-2-3" aria-hidden="true">➜</span>
+        <button class="pipe-node" data-station="3" type="button">
+          <span class="pipe-num">03</span>
+          <span class="pipe-label">AI Vision</span>
+          <span class="pipe-status" id="status-3">LOCKED</span>
+        </button>
+        <span class="pipe-arrow" id="arrow-3-4" aria-hidden="true">➜</span>
+        <button class="pipe-node" data-station="4" type="button">
+          <span class="pipe-num">04</span>
+          <span class="pipe-label">Mesh Net</span>
+          <span class="pipe-status" id="status-4">LOCKED</span>
+        </button>
+        <span class="pipe-arrow" id="arrow-4-5" aria-hidden="true">➜</span>
+        <button class="pipe-node pipe-launch" id="btn-top-launch" data-station="launch" type="button" disabled>
+          <span class="pipe-num">▶</span>
+          <span class="pipe-label">Launch</span>
+        </button>
+      </nav>
+
+      <!-- Battery Gauge + Utility Controls -->
+      <div class="header-actions">
+        <div class="battery-pill" title="Fleet Battery Reserve (Verified stations grant +5% boost)">
+          <span class="battery-label">CHARGE</span>
+          <div class="battery-track">
+            <div id="battery-fill" class="battery-fill" style="width: 100%"></div>
+          </div>
+          <span id="battery-pct" class="battery-pct mono">100%</span>
+        </div>
+        <button id="btn-glossary" class="icon-btn" type="button" title="Engineering Glossary" aria-label="Open Engineering Glossary">?</button>
+        <button id="btn-mute" class="icon-btn" type="button" title="Toggle Sound" aria-label="Toggle Sound">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Split Console Workspace -->
+    <main class="workspace">
+      <!-- Left / Center: Top-Down Tactical Map -->
+      <section class="map-stage" aria-label="Coastal Typhoon Tactical Map">
+        <canvas id="tactical-canvas"></canvas>
+
+        <!-- Compact Map Legend / Live Telemetry Strip -->
+        <div id="map-hud-top" class="map-hud-top">
+          <div class="hud-chip">
+            <span class="chip-label">WIND</span>
+            <span id="hud-wind" class="chip-val mono">35 kt NE</span>
+          </div>
+          <div class="hud-chip">
+            <span class="chip-label">VISIBILITY</span>
+            <span id="hud-vis" class="chip-val mono">LOW-LIGHT</span>
+          </div>
+          <div class="hud-chip">
+            <span class="chip-label">COMMUNITIES</span>
+            <span id="hud-aided" class="chip-val mono">0 / 3</span>
+          </div>
+          <button id="btn-flight-speed" class="hud-chip hud-btn hidden" type="button">SPEED 1×</button>
+        </div>
+
+        <!-- Contextual Map Hint Banner (e.g. Mesh Linking or Flight Status) -->
+        <div id="map-banner" class="map-banner hidden" role="status"></div>
+
+        <!-- Lead Engineer Mentor Dock (Bottom-Left of Map) -->
+        <aside id="mentor-dock" class="mentor-dock hidden" aria-label="Lead Engineer Briefing">
+          <div class="mentor-avatar-wrap">
+            <img src="assets/sprites/lead_engineer.png" alt="Lead Engineer" class="mentor-avatar">
+            <span class="mentor-pulse" aria-hidden="true"></span>
+          </div>
+          <div class="mentor-body">
+            <div class="mentor-header">
+              <span class="mentor-name">LEAD ENGINEER KAI</span>
+              <span id="mentor-tag" class="mentor-tag">BRIEFING</span>
+              <button id="btn-mentor-close" class="mentor-close" type="button" aria-label="Minimize briefing">✕</button>
+            </div>
+            <p id="mentor-text" class="mentor-text"></p>
+            <div id="mentor-actions" class="mentor-actions"></div>
+          </div>
+        </aside>
+
+        <!-- Minimized Mentor Pill -->
+        <button id="btn-mentor-reopen" class="mentor-pill hidden" type="button">
+          <img src="assets/sprites/lead_engineer.png" alt="" class="mentor-pill-img">
+          <span>Ask Lead Engineer</span>
+        </button>
+      </section>
+
+      <!-- Right / Bottom: Active Engineering Station Panel -->
+      <aside id="station-panel" class="station-panel" aria-label="Engineering Station Controls">
+        <!-- Dynamically populated by StationUI -->
+      </aside>
+    </main>
+
+    <!-- Title Screen Overlay (Over Live Animated Tactical Map) -->
+    <div id="title-overlay" class="overlay-backdrop">
+      <div class="title-card">
+        <div class="title-badge">AUTONOMOUS DISASTER-RESPONSE CAPSTONE</div>
+        <h1 class="title-heading">STORMWING<br><span>RESCUE COMMAND</span></h1>
+        <p class="title-lead">
+          Typhoon Kestrel has cut off three coastal communities. As Chief Systems Engineer,
+          calibrate <strong>Hardware</strong>, <strong>Aerodynamics</strong>, <strong>AI Vision</strong>,
+          and <strong>Mesh Networking</strong> so your drone fleet delivers medical aid on one charge.
+        </p>
+
+        <div class="title-mentor-preview">
+          <img src="assets/sprites/lead_engineer.png" alt="Lead Engineer Kai" class="title-mentor-img">
+          <div class="title-mentor-quote">
+            <div class="quote-name">LEAD ENGINEER KAI</div>
+            <div class="quote-copy">"I'll guide you step by step across all four stations—passing each check boosts our fleet battery!"</div>
+          </div>
+        </div>
+
+        <div id="title-best-record" class="title-record hidden"></div>
+
+        <div class="title-actions">
+          <button id="btn-start-mission" class="btn-primary btn-lg" type="button">START MISSION</button>
+          <button id="btn-start-quick" class="btn-secondary" type="button">SKIP TUTORIAL</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mission Debrief / Summary Overlay -->
+    <div id="debrief-overlay" class="overlay-backdrop hidden">
+      <div class="debrief-card">
+        <div id="debrief-badge" class="title-badge badge-emerald">MISSION ACCOMPLISHED</div>
+        <h2 id="debrief-title" class="debrief-heading">ALL COMMUNITIES REACHED!</h2>
+        <p id="debrief-summary" class="debrief-summary"></p>
+        <div id="debrief-stats" class="debrief-stats"></div>
+        <div id="debrief-takeaway" class="debrief-takeaway"></div>
+        <div class="debrief-actions">
+          <button id="btn-debrief-tune" class="btn-secondary" type="button">TUNE FOR HIGHER EFFICIENCY</button>
+          <button id="btn-debrief-replay" class="btn-primary" type="button">NEW MISSION</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Glossary / Plain-Language Terms Modal -->
+    <div id="glossary-modal" class="overlay-backdrop hidden">
+      <div class="glossary-card">
+        <div class="glossary-header">
+          <div>
+            <div class="title-badge">PLAIN-LANGUAGE FIELD GUIDE</div>
+            <h2 class="glossary-title">Engineering Terms &amp; Concepts</h2>
+          </div>
+          <button id="btn-glossary-close" class="icon-btn" type="button" aria-label="Close Glossary">✕</button>
+        </div>
+        <div id="glossary-list" class="glossary-list"></div>
+      </div>
+    </div>
+
+    <!-- Floating Accessible Tooltip -->
+    <div id="tooltip-popover" class="tooltip-popover hidden" role="tooltip">
+      <div id="tooltip-title" class="tooltip-title"></div>
+      <div id="tooltip-body" class="tooltip-body"></div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

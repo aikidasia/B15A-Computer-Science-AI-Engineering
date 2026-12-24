@@ -1,0 +1,858 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Osmotic Pressure Lab — Reverse Osmosis Desalination</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #071321;
+      --panel-bg: rgba(11, 27, 45, 0.9);
+      --panel-border: rgba(148, 197, 255, 0.24);
+      --silver: #cbd5e1;
+      --azure: #38bdf8;
+      --azure-bright: #7dd3fc;
+      --optimal: #4ade80;
+      --warn: #fbbf24;
+      --alert: #f87171;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text);
+      font-family: 'Chakra Petch', sans-serif;
+      user-select: none;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+      position: relative;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* TOP HUD BAR */
+    .hud-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: rgba(8, 20, 35, 0.92);
+      border-bottom: 1px solid var(--panel-border);
+      flex-shrink: 0;
+      z-index: 10;
+      flex-wrap: wrap;
+    }
+
+    .hud-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-left: 36px; /* Safe clearance for top-left host menu icon */
+    }
+
+    .hud-stage {
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.04em;
+      color: var(--azure-bright);
+    }
+
+    .hud-status-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.05em;
+      border: 1px solid currentColor;
+      white-space: nowrap;
+    }
+    .status-optimal { color: var(--optimal); background: rgba(34, 197, 94, 0.16); box-shadow: 0 0 12px rgba(74, 222, 128, 0.3); }
+    .status-warn { color: var(--warn); background: rgba(245, 158, 11, 0.15); }
+    .status-alert { color: var(--alert); background: rgba(239, 68, 68, 0.18); }
+    .status-cyan { color: var(--azure-bright); background: rgba(56, 189, 248, 0.16); }
+    .status-neutral { color: var(--silver); background: rgba(148, 163, 184, 0.14); }
+
+    .hud-metrics {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .metric-chip {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+    .metric-label {
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .metric-val {
+      font-family: 'Space Mono', monospace;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hud-btn {
+      background: rgba(30, 58, 92, 0.72);
+      border: 1px solid var(--panel-border);
+      color: var(--text);
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 7px 11px;
+      min-height: 36px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .hud-btn:hover, .hud-btn:focus-visible {
+      background: rgba(56, 189, 248, 0.24);
+      border-color: var(--azure);
+      outline: none;
+    }
+    .hud-btn.is-muted {
+      color: var(--muted);
+    }
+
+    /* MAIN SCHEMATIC STAGE */
+    .stage-area {
+      flex: 1;
+      position: relative;
+      min-height: 0;
+      width: 100%;
+    }
+
+    #schematic-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* FLOATING BANNERS */
+    .event-banner {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: min(92%, 680px);
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.03em;
+      text-align: center;
+      z-index: 12;
+      pointer-events: none;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      border: 1px solid currentColor;
+    }
+    .tone-alert { background: rgba(127, 29, 29, 0.92); color: #fecaca; border-color: #f87171; }
+    .tone-warn { background: rgba(120, 53, 15, 0.92); color: #fef3c7; border-color: #fbbf24; }
+    .tone-optimal { background: rgba(20, 83, 45, 0.92); color: #bbf7d0; border-color: #4ade80; }
+    .tone-neutral { background: rgba(15, 39, 66, 0.92); color: #e0f2fe; border-color: #38bdf8; }
+
+    /* TUTORIAL BAR (docked cleanly above schematic so Balance Fulcrum stays 100% visible) */
+    .tutorial-bar {
+      width: 100%;
+      background: rgba(10, 26, 46, 0.96);
+      border-bottom: 1.5px solid var(--optimal);
+      padding: 7px 14px;
+      z-index: 14;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .tut-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      flex: 1;
+      min-width: 240px;
+    }
+
+    .tut-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .tut-badge {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--optimal);
+      letter-spacing: 0.06em;
+    }
+    .tut-title {
+      font-weight: 700;
+      font-size: 15px;
+      color: #ffffff;
+    }
+    .tut-body {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.35;
+      color: #dbeafe;
+    }
+    .tut-footer {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .tut-hint {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--warn);
+    }
+    .tut-btns {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* BOTTOM ENGINEER CONTROL DECK */
+    .control-deck {
+      display: grid;
+      grid-template-columns: 1.15fr 1.5fr 1fr 1fr;
+      gap: 10px;
+      padding: 10px 14px;
+      background: rgba(8, 20, 35, 0.95);
+      border-top: 1px solid var(--panel-border);
+      flex-shrink: 0;
+      z-index: 10;
+    }
+
+    .ctrl-card {
+      background: rgba(15, 36, 61, 0.85);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 6px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .ctrl-card.tut-pulse {
+      border-color: var(--optimal);
+      box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.45), 0 0 18px rgba(74, 222, 128, 0.28);
+    }
+
+    .ctrl-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+    }
+    .ctrl-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--silver);
+      letter-spacing: 0.04em;
+    }
+    .ctrl-val {
+      font-family: 'Space Mono', monospace;
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--azure-bright);
+    }
+    .val-optimal { color: var(--optimal); }
+    .val-warn { color: var(--warn); }
+
+    .slider-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      height: 30px;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: #1e3a5f;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--azure-bright);
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.65);
+      cursor: pointer;
+    }
+
+    .threshold-marker {
+      position: absolute;
+      top: 3px;
+      bottom: 3px;
+      width: 3px;
+      background: var(--warn);
+      border-radius: 2px;
+      pointer-events: none;
+      box-shadow: 0 0 8px var(--warn);
+      transform: translateX(-50%);
+    }
+
+    .action-btn {
+      width: 100%;
+      min-height: 44px;
+      border-radius: 8px;
+      border: 1.5px solid var(--panel-border);
+      background: rgba(23, 52, 86, 0.9);
+      color: var(--text);
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.1s, border-color 0.15s, background 0.15s;
+    }
+    .action-btn:active { transform: scale(0.98); }
+    .action-btn.is-active {
+      background: rgba(20, 83, 45, 0.85);
+      border-color: var(--optimal);
+      color: #dcfce7;
+      box-shadow: 0 0 14px rgba(74, 222, 128, 0.25);
+    }
+    .action-btn.needs-action {
+      border-color: var(--warn);
+      box-shadow: 0 0 14px rgba(251, 191, 36, 0.35);
+    }
+    .action-btn:disabled {
+      opacity: 0.72;
+      cursor: default;
+    }
+
+    .bw-progress-bg {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 4px;
+      width: 100%;
+      background: rgba(15, 23, 42, 0.8);
+    }
+    .bw-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--warn);
+      transition: width 0.15s linear;
+    }
+
+    /* OVERLAYS & MODALS */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 12, 24, 0.72);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 30;
+    }
+
+    .modal-card {
+      width: min(94vw, 540px);
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, rgba(12, 31, 54, 0.97), rgba(8, 20, 36, 0.98));
+      border: 1.5px solid rgba(125, 211, 252, 0.42);
+      border-radius: 16px;
+      padding: 22px 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .title-card {
+      width: min(94vw, 600px);
+      text-align: center;
+    }
+
+    .badge-tag {
+      display: inline-block;
+      align-self: center;
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--azure-bright);
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+    .modal-card:not(.title-card) .badge-tag {
+      align-self: flex-start;
+    }
+
+    .title-heading {
+      margin: 0;
+      font-size: clamp(28px, 5vw, 42px);
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: #ffffff;
+      text-shadow: 0 2px 16px rgba(56, 189, 248, 0.35);
+    }
+
+    .title-sub {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.45;
+      color: #cbd5e1;
+    }
+
+    .primary-cta {
+      background: linear-gradient(135deg, #0ea5e9, #22c55e);
+      color: #041322;
+      border: none;
+      border-radius: 10px;
+      padding: 13px 24px;
+      min-height: 48px;
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 17px;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(14, 165, 233, 0.35);
+      transition: transform 0.12s, filter 0.15s;
+    }
+    .primary-cta:hover { filter: brightness(1.08); }
+    .primary-cta:active { transform: scale(0.98); }
+
+    .secondary-btn {
+      background: rgba(30, 58, 92, 0.78);
+      color: var(--text);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 10px 16px;
+      min-height: 44px;
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .stage-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      text-align: left;
+    }
+
+    .stage-card {
+      background: rgba(15, 36, 61, 0.9);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      color: var(--text);
+      font-family: 'Chakra Petch', sans-serif;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .stage-card:not(:disabled):hover {
+      border-color: var(--azure);
+      background: rgba(24, 58, 96, 0.95);
+    }
+    .stage-card:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+    .stage-code {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      color: var(--azure-bright);
+    }
+    .stage-title {
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .stage-meta {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .science-box {
+      background: rgba(14, 165, 233, 0.11);
+      border-left: 3px solid var(--azure);
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: #e0f2fe;
+    }
+    .tip-box {
+      background: rgba(34, 197, 94, 0.12);
+      border-left: 3px solid var(--optimal);
+      border-radius: 6px;
+      padding: 9px 12px;
+      font-size: 13px;
+      line-height: 1.4;
+      color: #dcfce7;
+    }
+
+    .glossary-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .glossary-item {
+      background: rgba(15, 36, 61, 0.72);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .glossary-term {
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--azure-bright);
+      margin-bottom: 4px;
+    }
+    .glossary-def {
+      margin: 0 0 4px 0;
+      font-size: 13.5px;
+      line-height: 1.4;
+      color: #e2e8f0;
+    }
+    .glossary-note {
+      font-size: 12px;
+      color: var(--optimal);
+    }
+
+    .report-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .report-stat {
+      background: rgba(15, 36, 61, 0.78);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .report-grade-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 8px 0;
+    }
+    .report-grade-letter {
+      font-family: 'Space Mono', monospace;
+      font-size: 46px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    /* RESPONSIVE PORTRAIT & SMALL VIEWPORTS */
+    @media (max-width: 780px) {
+      .hud-bar {
+        padding: 6px 10px;
+        gap: 6px;
+      }
+      .hud-left {
+        padding-left: 42px;
+      }
+      .hud-stage {
+        font-size: 13px;
+      }
+      .hud-metrics {
+        gap: 10px;
+      }
+      .metric-val {
+        font-size: 13px;
+      }
+      .control-deck {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        padding: 8px 10px;
+      }
+      .stage-grid {
+        grid-template-columns: 1fr;
+      }
+      .tutorial-bar {
+        padding: 8px 10px;
+      }
+      .tut-body {
+        font-size: 12.5px;
+      }
+    }
+
+    @media (max-height: 450px) {
+      /* Phone landscape compact mode */
+      .hud-bar {
+        padding: 4px 10px;
+      }
+      .control-deck {
+        padding: 6px 10px;
+        gap: 6px;
+      }
+      .ctrl-card {
+        padding: 5px 8px;
+        gap: 3px;
+      }
+      .action-btn {
+        min-height: 36px;
+        font-size: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- TOP TELEMETRY HUD -->
+    <header id="hud-bar" class="hud-bar hidden">
+      <div class="hud-left">
+        <span id="hud-stage-name" class="hud-stage">SHIFT 01: Coastal Brackish</span>
+        <span id="hud-status-pill" class="hud-status-pill status-neutral">STANDBY</span>
+      </div>
+      <div class="hud-metrics">
+        <div class="metric-chip">
+          <span class="metric-label">Salinity</span>
+          <span id="hud-salinity-val" class="metric-val">14.0 g/L</span>
+        </div>
+        <div class="metric-chip">
+          <span class="metric-label">Energy (kWh/m³)</span>
+          <span id="hud-energy-val" class="metric-val">2.40</span>
+        </div>
+        <div class="metric-chip">
+          <span class="metric-label">Clean Tank</span>
+          <span id="hud-yield-val" class="metric-val">0/75 m³</span>
+        </div>
+        <div class="metric-chip">
+          <span class="metric-label">Score</span>
+          <span id="hud-score-val" class="metric-val">0</span>
+        </div>
+      </div>
+      <div class="hud-actions">
+        <button id="glossary-btn" class="hud-btn" type="button">GLOSSARY</button>
+        <button id="mute-btn" class="hud-btn" type="button">SOUND: ON</button>
+      </div>
+    </header>
+
+    <!-- INTERACTIVE DRY-RUN TUTORIAL PROMPT (docked strip) -->
+    <section id="tutorial-bar" class="tutorial-bar hidden" aria-live="polite">
+      <div class="tut-copy">
+        <div class="tut-header">
+          <span id="tut-step-badge" class="tut-badge">GUIDED DRY-RUN 1/5</span>
+          <span id="tut-title" class="tut-title">Watch Natural Osmosis</span>
+        </div>
+        <p id="tut-body" class="tut-body"></p>
+      </div>
+      <div class="tut-footer">
+        <span id="tut-hint" class="tut-hint"></span>
+        <div class="tut-btns">
+          <button id="tut-next-btn" class="primary-cta" style="padding: 8px 14px; min-height: 36px; font-size: 13px;" type="button">NEXT STEP ▶</button>
+          <button id="tut-skip-btn" class="hud-btn" type="button">SKIP</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- INTERACTIVE 2D SCHEMATIC CANVAS -->
+    <main class="stage-area">
+      <canvas id="schematic-canvas"></canvas>
+
+      <!-- MAINTENANCE / STATUS BANNER -->
+      <div id="event-banner" class="event-banner hidden"></div>
+    </main>
+
+    <!-- BOTTOM ENGINEER CONTROL DECK -->
+    <footer id="control-deck" class="control-deck hidden">
+      <div id="ctrl-valve-group" class="ctrl-card">
+        <div class="ctrl-top">
+          <label for="valve-slider" class="ctrl-label">FEED FLOW VALVE</label>
+          <span id="valve-value" class="ctrl-val">60%</span>
+        </div>
+        <div class="slider-wrap">
+          <input id="valve-slider" type="range" min="0" max="100" step="1" value="60">
+        </div>
+      </div>
+
+      <div id="ctrl-pump-group" class="ctrl-card">
+        <div class="ctrl-top">
+          <label for="pump-slider" class="ctrl-label">HP PUMP PRESSURE (AMBER = THRESHOLD)</label>
+          <span id="pump-value" class="ctrl-val">22 bar</span>
+        </div>
+        <div class="slider-wrap">
+          <input id="pump-slider" type="range" min="0" max="80" step="1" value="22">
+          <div id="pump-threshold-marker" class="threshold-marker" style="left: 20%;"></div>
+        </div>
+      </div>
+
+      <div id="ctrl-erx-group" class="ctrl-card">
+        <div class="ctrl-top">
+          <span class="ctrl-label">PRESSURE EXCHANGER</span>
+          <span class="ctrl-label" style="color: var(--optimal);">-42% kWh</span>
+        </div>
+        <button id="erx-btn" class="action-btn" type="button">ERX LOOP: OFF</button>
+      </div>
+
+      <div id="ctrl-bw-group" class="ctrl-card">
+        <div class="ctrl-top">
+          <span class="ctrl-label">MEMBRANE CLEANING</span>
+        </div>
+        <button id="backwash-btn" class="action-btn" type="button">
+          <span class="bw-label">BACKWASH (0%)</span>
+          <span class="bw-progress-bg"><span id="backwash-fill" class="bw-progress-fill"></span></span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- TITLE OVERLAY OVER LIVE ANIMATED SCHEMATIC -->
+  <div id="title-overlay" class="overlay-backdrop">
+    <div class="modal-card title-card">
+      <span class="badge-tag">K–12 ENGINEERING SIMULATION</span>
+      <h1 class="title-heading">OSMOTIC PRESSURE LAB</h1>
+      <p class="title-sub">
+        Operate a reverse-osmosis desalination plant! Push pump pressure above the osmotic threshold to squeeze pure drinking water through the membrane, clear fouling with backwashes, and recycle brine pressure to save electricity.
+      </p>
+      <button id="start-btn" class="primary-cta" type="button">START LAB SHIFT</button>
+      <div id="title-stage-list" class="stage-grid"></div>
+    </div>
+  </div>
+
+  <!-- CONTEXTUAL IN-GAME EXPLANATION POPUP -->
+  <div id="popup-modal" class="overlay-backdrop hidden">
+    <div class="modal-card">
+      <span id="popup-badge" class="badge-tag">LAB BRIEFING</span>
+      <h2 id="popup-title" style="margin: 0; font-size: 22px; color: #fff;"></h2>
+      <p id="popup-summary" style="margin: 0; font-size: 14.5px; line-height: 1.45; color: #e2e8f0;"></p>
+      <div id="popup-science" class="science-box"></div>
+      <div id="popup-tip" class="tip-box"></div>
+      <button id="popup-ok-btn" class="primary-cta" type="button">GOT IT — RESUME LAB</button>
+    </div>
+  </div>
+
+  <!-- PLAIN-LANGUAGE K-12 GLOSSARY MODAL -->
+  <div id="glossary-modal" class="overlay-backdrop hidden">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span class="badge-tag">ENGINEER'S FIELD GLOSSARY</span>
+        <button id="glossary-close-btn" class="hud-btn" type="button">CLOSE ✕</button>
+      </div>
+      <div id="glossary-list" class="glossary-list"></div>
+    </div>
+  </div>
+
+  <!-- SHIFT COMPLETE REPORT MODAL -->
+  <div id="complete-modal" class="overlay-backdrop hidden">
+    <div class="modal-card title-card">
+      <span class="badge-tag">SHIFT PERFORMANCE REPORT</span>
+      <h2 id="complete-stage-title" style="margin: 0; font-size: 24px; color: #fff;">Shift Complete!</h2>
+      <div class="report-grade-row">
+        <span id="complete-grade" class="report-grade-letter">A+</span>
+        <span id="complete-grade-label" style="font-size: 17px; font-weight: 700; color: #e2e8f0;">Eco-Master Engineer</span>
+      </div>
+      <div class="report-grid">
+        <div class="report-stat">
+          <span class="metric-label">Pure Water Produced</span>
+          <span id="complete-yield" class="metric-val">75 m³</span>
+        </div>
+        <div class="report-stat">
+          <span class="metric-label">Avg Energy Use</span>
+          <span id="complete-energy" class="metric-val">2.45 kWh/m³</span>
+        </div>
+        <div class="report-stat">
+          <span class="metric-label">Optimal Zone Uptime</span>
+          <span id="complete-uptime" class="metric-val">88%</span>
+        </div>
+        <div class="report-stat">
+          <span class="metric-label">Shift Score</span>
+          <span id="complete-score" class="metric-val">1420</span>
+        </div>
+      </div>
+      <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+        <button id="complete-next-btn" class="primary-cta" type="button">NEXT SHIFT ▶</button>
+        <button id="complete-replay-btn" class="secondary-btn" type="button">REPLAY SHIFT</button>
+        <button id="complete-menu-btn" class="secondary-btn" type="button">SHIFT SELECT</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
