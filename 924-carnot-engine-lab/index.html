@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Carnot Engine Lab</title>
+  <style>
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg: #FBF5E8;
+      --surface: #FFFDF8;
+      --surface-warm: #F4E9D4;
+      --border: #D4BEA0;
+      --ink: #2A231C;
+      --ink-muted: #6B5B4A;
+      --brass: #C9893C;
+      --brass-dark: #8A541B;
+      --hot: #E65B28;
+      --cold: #2A7DA8;
+      --cogen: #2E8B57;
+      --alert: #E03E2D;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'VarelaRound', system-ui, sans-serif;
+      user-select: none;
+    }
+
+    #lab-canvas {
+      display: block;
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      touch-action: none;
+    }
+
+    .is-hidden {
+      display: none !important;
+    }
+
+    /* --- TOP HUD --- */
+    #top-hud {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 10;
+      padding: max(8px, env(safe-area-inset-top)) 14px 6px;
+      background: linear-gradient(180deg, rgba(251, 245, 232, 0.97) 0%, rgba(251, 245, 232, 0.9) 100%);
+      border-bottom: 2px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .hud-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .mode-badge {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: var(--ink);
+      color: #FFFDF8;
+      letter-spacing: 0.4px;
+    }
+
+    .phase-pill {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 2px solid var(--hot);
+      background: var(--surface);
+      color: var(--hot);
+    }
+
+    .metrics-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .metric-chip {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 3px 9px;
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+    }
+
+    .metric-label {
+      font-size: 11px;
+      color: var(--ink-muted);
+      font-weight: 600;
+    }
+
+    .metric-val {
+      font-family: 'SpaceMono', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .metric-chip.carnot .metric-val { color: var(--hot); }
+    .metric-chip.plant .metric-val { color: var(--cogen); }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 10px;
+      min-height: 34px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .icon-btn:active { transform: translateY(1px); }
+    .icon-btn.is-muted { opacity: 0.65; }
+
+    #goal-banner {
+      font-size: 13px;
+      line-height: 1.3;
+      color: var(--ink);
+      background: var(--surface-warm);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 10px;
+    }
+
+    /* --- BOTTOM CONTROL DECK --- */
+    #bottom-deck {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 10;
+      padding: 8px 14px max(10px, env(safe-area-inset-bottom));
+      background: linear-gradient(0deg, rgba(251, 245, 232, 0.98) 0%, rgba(251, 245, 232, 0.92) 100%);
+      border-top: 2px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .sliders-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex: 1 1 310px;
+      flex-wrap: wrap;
+    }
+
+    .slider-card {
+      flex: 1 1 140px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      margin-bottom: 4px;
+    }
+
+    .slider-head strong {
+      font-family: 'SpaceMono', monospace;
+      font-size: 13px;
+    }
+
+    .slider-card.hot .slider-head strong { color: var(--hot); }
+    .slider-card.cold .slider-head strong { color: var(--cold); }
+
+    input[type='range'] {
+      width: 100%;
+      height: 22px;
+      margin: 0;
+      accent-color: var(--brass);
+      cursor: pointer;
+    }
+    .slider-card.hot input[type='range'] { accent-color: var(--hot); }
+    .slider-card.cold input[type='range'] { accent-color: var(--cold); }
+
+    .controls-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .lab-btn {
+      font-family: 'SpaceMono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 10px 14px;
+      min-height: 44px;
+      border-radius: 10px;
+      border: 2px solid var(--ink);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      box-shadow: 0 3px 0 var(--ink);
+      transition: transform 0.08s, box-shadow 0.08s, background 0.12s;
+    }
+
+    .lab-btn:active, .lab-btn.is-active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--ink);
+    }
+
+    .lab-btn.primary {
+      background: var(--brass);
+      color: #FFFDF8;
+      border-color: var(--brass-dark);
+      box-shadow: 0 3px 0 var(--brass-dark);
+    }
+
+    .lab-btn.primary:active, .lab-btn.primary.is-active {
+      background: #B87429;
+      box-shadow: 0 1px 0 var(--brass-dark);
+    }
+
+    .lab-btn.is-on {
+      background: var(--cogen);
+      color: #FFFDF8;
+      border-color: #1D5E3A;
+      box-shadow: 0 3px 0 #1D5E3A;
+    }
+
+    .lab-btn.is-alert {
+      background: var(--alert);
+      color: #FFFDF8;
+      border-color: #8F1E14;
+      box-shadow: 0 3px 0 #8F1E14;
+      animation: pulse-alert 0.7s infinite alternate;
+    }
+
+    @keyframes pulse-alert {
+      from { transform: scale(1); }
+      to { transform: scale(1.04); }
+    }
+
+    /* --- TOAST NOTIFICATION --- */
+    #lab-toast {
+      position: fixed;
+      top: 94px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      background: rgba(42, 35, 28, 0.94);
+      color: #FFFDF8;
+      font-size: 13px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1.5px solid var(--brass-light, #E8B86D);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+      pointer-events: none;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    /* --- TITLE OVERLAY (OVER LIVE ANIMATED ENGINE) --- */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(42, 35, 28, 0.42);
+      backdrop-filter: blur(2px);
+    }
+
+    .title-card {
+      width: min(560px, 94vw);
+      background: var(--surface);
+      border: 3px solid var(--brass-dark);
+      border-radius: 20px;
+      padding: 24px 26px;
+      box-shadow: 0 18px 44px rgba(42, 35, 28, 0.35);
+      text-align: center;
+      position: relative;
+    }
+
+    .title-hero {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      margin-bottom: 12px;
+      text-align: left;
+    }
+
+    .title-portrait {
+      width: 96px;
+      height: 96px;
+      object-fit: contain;
+      flex-shrink: 0;
+      filter: drop-shadow(0 4px 8px rgba(42, 35, 28, 0.18));
+    }
+
+    .title-kicker {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      letter-spacing: 1px;
+      color: var(--hot);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .title-card h1 {
+      font-family: 'SpaceMono', monospace;
+      font-size: clamp(24px, 4.5vw, 34px);
+      margin: 0 0 6px;
+      color: var(--ink);
+      line-height: 1.1;
+    }
+
+    .title-sub {
+      font-size: 15px;
+      color: var(--ink-muted);
+      margin: 0 0 16px;
+      line-height: 1.4;
+    }
+
+    .formula-pill {
+      display: inline-block;
+      font-family: 'SpaceMono', monospace;
+      font-size: 13px;
+      background: var(--surface-warm);
+      border: 1.5px solid var(--border);
+      padding: 6px 14px;
+      border-radius: 999px;
+      color: var(--ink);
+      margin-bottom: 18px;
+    }
+
+    .title-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .title-actions .lab-btn {
+      font-size: 15px;
+      padding: 12px 22px;
+    }
+
+    /* --- CHIEF ENGINEER MAYA DIALOGUE MODAL --- */
+    #dialogue-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(42, 35, 28, 0.48);
+    }
+
+    .dialogue-card {
+      width: min(560px, 95vw);
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 3px solid var(--brass-dark);
+      border-radius: 18px;
+      padding: 18px 20px;
+      box-shadow: 0 16px 40px rgba(42, 35, 28, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .dlg-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .dlg-portrait {
+      width: 78px;
+      height: 78px;
+      object-fit: contain;
+      background: var(--surface-warm);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 2px;
+      flex-shrink: 0;
+    }
+
+    .dlg-speaker {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      color: var(--hot);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    #dlg-title {
+      font-family: 'SpaceMono', monospace;
+      font-size: 18px;
+      margin: 2px 0 0;
+      color: var(--ink);
+    }
+
+    #dlg-body {
+      font-size: 15px;
+      line-height: 1.48;
+      margin: 0;
+      color: var(--ink);
+    }
+
+    .dlg-term-box {
+      background: #FFF6E5;
+      border-left: 4px solid var(--brass);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .dlg-term-word {
+      font-family: 'SpaceMono', monospace;
+      font-size: 13px;
+      color: var(--brass-dark);
+      margin-bottom: 4px;
+    }
+
+    .dlg-term-def {
+      font-size: 14px;
+      line-height: 1.4;
+      color: var(--ink);
+      margin: 0;
+    }
+
+    .dlg-tip {
+      font-size: 13px;
+      color: var(--cogen);
+      background: #EAF7EF;
+      border: 1.5px solid #A4D9BA;
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin: 0;
+    }
+
+    .dlg-footer {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    /* --- GLOSSARY MODAL --- */
+    #glossary-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 38;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(42, 35, 28, 0.52);
+    }
+
+    .glossary-card {
+      width: min(620px, 95vw);
+      max-height: 85dvh;
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      border: 3px solid var(--brass-dark);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 16px 40px rgba(42, 35, 28, 0.35);
+    }
+
+    .glossary-head {
+      padding: 14px 18px;
+      background: var(--surface-warm);
+      border-bottom: 2px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .glossary-head h2 {
+      font-family: 'SpaceMono', monospace;
+      font-size: 17px;
+      margin: 0;
+    }
+
+    #glossary-list {
+      padding: 14px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .glossary-item {
+      background: #FCF9F0;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .glossary-item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+
+    .glossary-formula {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      background: var(--surface-warm);
+      padding: 2px 7px;
+      border-radius: 6px;
+      color: var(--brass-dark);
+    }
+
+    .glossary-item p {
+      margin: 4px 0 0;
+      font-size: 13.5px;
+      line-height: 1.4;
+    }
+
+    .glossary-ex {
+      color: var(--ink-muted);
+      font-size: 12.5px !important;
+    }
+
+    /* --- COMPACT / MOBILE REFINEMENTS --- */
+    @media (max-width: 700px) {
+      #top-hud { padding: max(6px, env(safe-area-inset-top)) 10px 5px; gap: 4px; }
+      .metric-chip { padding: 2px 6px; }
+      .metric-label { font-size: 10px; }
+      .metric-val { font-size: 12px; }
+      #goal-banner { font-size: 12px; padding: 4px 8px; }
+      #bottom-deck { padding: 6px 10px max(8px, env(safe-area-inset-bottom)); gap: 6px; }
+      .sliders-group { gap: 6px; }
+      .slider-card { padding: 4px 8px; }
+      .lab-btn { padding: 8px 10px; font-size: 12px; min-height: 44px; }
+      .title-hero { flex-direction: column; text-align: center; }
+    }
+
+    @media (max-height: 450px) {
+      #goal-banner { display: none; }
+      #top-hud { padding: 4px 10px; }
+      #bottom-deck { padding: 4px 10px; }
+      .slider-card { padding: 3px 8px; }
+      .lab-btn { min-height: 36px; padding: 6px 10px; font-size: 11px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="lab-canvas"></canvas>
+
+  <!-- TOP HUD -->
+  <header id="top-hud" class="is-hidden">
+    <div class="hud-row">
+      <div class="hud-left">
+        <span id="mode-badge" class="mode-badge">TUTORIAL 1/4</span>
+        <span id="phase-pill" class="phase-pill">1. Hot Expand</span>
+      </div>
+
+      <div class="metrics-strip">
+        <div class="metric-chip">
+          <span class="metric-label">Engine η</span>
+          <span id="eff-engine-val" class="metric-val">50%</span>
+        </div>
+        <div class="metric-chip carnot">
+          <span class="metric-label">Carnot Max</span>
+          <span id="eff-carnot-val" class="metric-val">50%</span>
+        </div>
+        <div class="metric-chip plant">
+          <span class="metric-label">Plant η</span>
+          <span id="eff-plant-val" class="metric-val">50%</span>
+        </div>
+        <div class="metric-chip">
+          <span class="metric-label">Cycles</span>
+          <span id="cycles-val" class="metric-val">0</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-glossary" class="icon-btn" type="button">Glossary</button>
+        <button id="btn-mute" class="icon-btn" type="button">Audio</button>
+      </div>
+    </div>
+    <div id="goal-banner">Complete 1 full Carnot cycle (drag the piston or hold Drive Cycle).</div>
+  </header>
+
+  <!-- BOTTOM CONTROL DECK -->
+  <footer id="bottom-deck" class="is-hidden">
+    <div class="sliders-group">
+      <div class="slider-card hot">
+        <div class="slider-head">
+          <span>Hot Reservoir (T_hot)</span>
+          <strong id="t-hot-val">600 K</strong>
+        </div>
+        <input id="t-hot-slider" type="range" min="450" max="900" step="10" value="600" aria-label="Hot Reservoir Temperature">
+      </div>
+
+      <div class="slider-card cold">
+        <div class="slider-head">
+          <span>Cold Sink (T_cold)</span>
+          <strong id="t-cold-val">300 K</strong>
+        </div>
+        <input id="t-cold-slider" type="range" min="250" max="400" step="10" value="300" aria-label="Cold Sink Temperature">
+      </div>
+    </div>
+
+    <div class="controls-group">
+      <button id="btn-drive" class="lab-btn primary" type="button">Drive Cycle</button>
+      <button id="btn-auto" class="lab-btn" type="button">Auto: OFF</button>
+      <button id="btn-seal" class="lab-btn" type="button">Seal Tight</button>
+      <button id="btn-cogen" class="lab-btn" type="button">Cogen: OFF</button>
+    </div>
+  </footer>
+
+  <!-- TOAST -->
+  <div id="lab-toast" class="is-hidden" role="status"></div>
+
+  <!-- TITLE OVERLAY -->
+  <section id="title-overlay">
+    <div class="title-card">
+      <div class="title-hero">
+        <img class="title-portrait" src="assets/sprites/engineer_maya.png" alt="Chief Engineer Maya">
+        <div>
+          <div class="title-kicker">Thermodynamics Simulation</div>
+          <h1>CARNOT ENGINE LAB</h1>
+        </div>
+      </div>
+      <p class="title-sub">
+        Cycle a live cutaway piston through isothermal and adiabatic phases, trace Pressure–Volume work loops, fix valve leaks, and recover exhaust heat via cogeneration.
+      </p>
+      <div class="formula-pill">Carnot Limit: η_max = 1 − (T_cold / T_hot)</div>
+      <div class="title-actions">
+        <button id="btn-start-tutorial" class="lab-btn primary" type="button">Start Guided Lab</button>
+        <button id="btn-start-sandbox" class="lab-btn" type="button">Sandbox Mode</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHIEF ENGINEER MAYA DIALOGUE MODAL -->
+  <section id="dialogue-modal" class="is-hidden" role="dialog" aria-modal="true">
+    <div class="dialogue-card">
+      <div class="dlg-header">
+        <img class="dlg-portrait" src="assets/sprites/engineer_maya.png" alt="Chief Engineer Maya">
+        <div>
+          <div class="dlg-speaker">Chief Engineer Maya</div>
+          <h2 id="dlg-title">Welcome!</h2>
+        </div>
+      </div>
+      <p id="dlg-body"></p>
+      <div id="dlg-term-box" class="dlg-term-box">
+        <div id="dlg-term-word" class="dlg-term-word"></div>
+        <p id="dlg-term-def" class="dlg-term-def"></p>
+      </div>
+      <p id="dlg-tip" class="dlg-tip"></p>
+      <div class="dlg-footer">
+        <button id="dlg-btn" class="lab-btn primary" type="button">Let’s Run It!</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- GLOSSARY MODAL -->
+  <section id="glossary-modal" class="is-hidden" role="dialog" aria-modal="true">
+    <div class="glossary-card">
+      <div class="glossary-head">
+        <h2>Thermodynamics Lab Glossary</h2>
+        <button id="btn-close-glossary" class="icon-btn" type="button">Close</button>
+      </div>
+      <div id="glossary-list"></div>
+    </div>
+  </section>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

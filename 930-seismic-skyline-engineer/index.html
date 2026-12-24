@@ -1,0 +1,968 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Seismic Skyline Engineer</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-panel: rgba(16, 26, 40, 0.90);
+      --bg-panel-solid: #121e2e;
+      --bg-card: rgba(23, 37, 56, 0.94);
+      --border-tech: rgba(100, 181, 246, 0.35);
+      --border-bright: rgba(56, 189, 248, 0.72);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent-cyan: #38bdf8;
+      --accent-amber: #f59e0b;
+      --accent-orange: #f97316;
+      --accent-red: #ef4444;
+      --accent-green: #22c55e;
+      --accent-blue: #3b82f6;
+      --font-display: 'Chakra Petch', sans-serif;
+      --font-mono: 'Space Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #dcebf7;
+      font-family: var(--font-display);
+      color: var(--text-main);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .pointer-auto {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Title Screen Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 42%, rgba(15, 23, 42, 0.22) 0%, rgba(15, 23, 42, 0.68) 100%);
+      pointer-events: auto;
+    }
+
+    .title-card {
+      max-width: 560px;
+      width: 100%;
+      background: rgba(15, 25, 40, 0.92);
+      border: 2px solid var(--border-bright);
+      border-radius: 16px;
+      padding: 26px 28px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(8px);
+    }
+
+    .title-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.18);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      color: var(--accent-cyan);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .title-heading {
+      margin: 0 0 8px 0;
+      font-size: clamp(28px, 5vw, 44px);
+      line-height: 1.05;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: #ffffff;
+      text-shadow: 0 3px 12px rgba(56, 189, 248, 0.35);
+    }
+
+    .title-sub {
+      margin: 0 0 18px 0;
+      font-size: 15px;
+      line-height: 1.45;
+      color: #cbd5e1;
+    }
+
+    .title-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+
+    .title-pill {
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      font-size: 13px;
+      color: #e2e8f0;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 48px;
+      padding: 12px 28px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+      color: #ffffff;
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(14, 165, 233, 0.42);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .btn-amber {
+      background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.4);
+    }
+
+    .btn-green {
+      background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+      box-shadow: 0 6px 20px rgba(34, 197, 94, 0.4);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 8px 14px;
+      border: 1px solid var(--border-tech);
+      border-radius: 10px;
+      background: rgba(30, 41, 59, 0.9);
+      color: var(--text-main);
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(51, 65, 85, 0.95);
+      border-color: var(--accent-cyan);
+    }
+
+    /* Top HUD Bar */
+    #top-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-left: 44px; /* clear host top-left menu safely on mobile */
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-tech);
+      border-radius: 10px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+      backdrop-filter: blur(6px);
+    }
+
+    .hud-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      line-height: 1.1;
+    }
+
+    .hud-val {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.15;
+    }
+
+    .hud-val.cyan { color: var(--accent-cyan); }
+    .hud-val.amber { color: var(--accent-amber); }
+    .hud-val.green { color: var(--accent-green); }
+    .hud-val.red { color: var(--accent-red); }
+
+    .icon-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 10px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-tech);
+      color: var(--text-main);
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+
+    .icon-btn:hover {
+      border-color: var(--accent-cyan);
+      background: rgba(30, 48, 72, 0.95);
+    }
+
+    /* Middle Area: Left Tutorial Toast & Right Drift Telemetry */
+    #mid-hud {
+      flex: 1;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 8px 0;
+      min-height: 0;
+    }
+
+    #left-col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 280px;
+    }
+
+    .legend-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-tech);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      backdrop-filter: blur(6px);
+    }
+
+    .legend-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: #e2e8f0;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .dot.blue { background: #3b82f6; box-shadow: 0 0 6px #3b82f6; }
+    .dot.orange { background: #f97316; box-shadow: 0 0 8px #f97316; }
+    .dot.green { background: #22c55e; box-shadow: 0 0 6px #22c55e; }
+
+    #tutorial-banner {
+      background: rgba(14, 30, 52, 0.94);
+      border: 2px solid var(--accent-cyan);
+      border-radius: 12px;
+      padding: 10px 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      max-width: 280px;
+    }
+
+    .tut-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+
+    .tut-step {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--accent-cyan);
+      text-transform: uppercase;
+    }
+
+    .tut-text {
+      font-size: 13px;
+      line-height: 1.38;
+      color: #f1f5f9;
+      margin: 0 0 8px 0;
+    }
+
+    .tut-actions {
+      display: flex;
+      gap: 6px;
+      justify-content: flex-end;
+    }
+
+    .tut-btn-sm {
+      min-height: 32px;
+      padding: 4px 10px;
+      font-size: 12px;
+      border-radius: 7px;
+      border: 1px solid var(--border-tech);
+      background: rgba(30, 41, 59, 0.9);
+      color: #e2e8f0;
+      font-family: var(--font-display);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tut-btn-sm.primary {
+      background: var(--accent-cyan);
+      color: #0f172a;
+      border-color: var(--accent-cyan);
+    }
+
+    /* Right Telemetry Panel: Inter-Story Drift + Seismograph */
+    #drift-panel {
+      width: 210px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-tech);
+      border-radius: 12px;
+      padding: 10px 12px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+      backdrop-filter: blur(6px);
+    }
+
+    .panel-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent-cyan);
+      margin: 0 0 8px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .drift-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .drift-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .drift-row-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #cbd5e1;
+    }
+
+    .drift-bar-bg {
+      position: relative;
+      height: 10px;
+      background: rgba(15, 23, 42, 0.85);
+      border-radius: 5px;
+      overflow: hidden;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+
+    .drift-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent-green);
+      border-radius: 4px;
+      transition: width 0.05s linear, background-color 0.12s ease;
+    }
+
+    .drift-limit-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #ef4444;
+      box-shadow: 0 0 4px #ef4444;
+      left: 72%;
+    }
+
+    #seismo-canvas {
+      width: 100%;
+      height: 42px;
+      display: block;
+      background: rgba(9, 15, 25, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 6px;
+    }
+
+    .freq-readout {
+      margin-top: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #cbd5e1;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* Bottom Engineering Dock */
+    #bottom-dock {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    #tuning-strip {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 6px 14px;
+      background: rgba(15, 25, 42, 0.94);
+      border: 1px solid var(--border-bright);
+      border-radius: 10px;
+      font-size: 13px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    .tune-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tune-chip {
+      min-height: 34px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-tech);
+      background: rgba(30, 41, 59, 0.9);
+      color: #e2e8f0;
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tune-chip.active {
+      background: var(--accent-cyan);
+      color: #0f172a;
+      border-color: var(--accent-cyan);
+    }
+
+    .tune-slider {
+      width: 130px;
+      accent-color: var(--accent-amber);
+      cursor: pointer;
+    }
+
+    #toolbar {
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 8px 10px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-tech);
+      border-radius: 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(8px);
+      max-width: 100%;
+    }
+
+    .tool-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 96px;
+      min-height: 54px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      border: 2px solid rgba(148, 163, 184, 0.28);
+      background: rgba(25, 38, 58, 0.9);
+      color: var(--text-main);
+      font-family: var(--font-display);
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.12s ease, background 0.12s ease;
+    }
+
+    .tool-btn:hover:not(:disabled) {
+      border-color: var(--accent-cyan);
+      background: rgba(34, 54, 82, 0.95);
+    }
+
+    .tool-btn.active {
+      border-color: var(--accent-cyan);
+      background: rgba(14, 165, 233, 0.24);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
+    }
+
+    .tool-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .tool-name {
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.15;
+    }
+
+    .tool-cost {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--accent-amber);
+      margin-top: 2px;
+    }
+
+    .tool-btn.locked .tool-cost {
+      color: var(--text-muted);
+    }
+
+    #btn-quake {
+      min-width: 158px;
+      min-height: 54px;
+      padding: 8px 18px;
+      font-size: 16px;
+    }
+
+    /* Educational Concept / Result Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(8, 15, 28, 0.72);
+      backdrop-filter: blur(5px);
+      pointer-events: auto;
+    }
+
+    .modal-box {
+      max-width: 560px;
+      width: 100%;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: var(--bg-panel-solid);
+      border: 2px solid var(--border-bright);
+      border-radius: 16px;
+      padding: 22px 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    .modal-tag {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.18);
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      color: var(--accent-amber);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .modal-title {
+      margin: 0 0 10px 0;
+      font-size: 24px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .modal-diagram {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border-tech);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .modal-diagram svg {
+      max-width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .modal-body {
+      margin: 0 0 12px 0;
+      font-size: 15px;
+      line-height: 1.5;
+      color: #e2e8f0;
+    }
+
+    .modal-tip {
+      background: rgba(56, 189, 248, 0.12);
+      border-left: 3px solid var(--accent-cyan);
+      padding: 10px 12px;
+      border-radius: 0 8px 8px 0;
+      font-size: 14px;
+      color: #e0f2fe;
+      margin-bottom: 16px;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .result-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 14px 0 16px 0;
+    }
+
+    .stat-card {
+      background: rgba(23, 37, 56, 0.9);
+      border: 1px solid var(--border-tech);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .stat-card .hud-label {
+      margin-bottom: 4px;
+    }
+
+    .stars-row {
+      font-size: 30px;
+      letter-spacing: 6px;
+      text-align: center;
+      margin: 4px 0 8px 0;
+    }
+
+    .glossary-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    /* Responsive Mobile Adjustments */
+    @media (max-width: 720px) {
+      #top-hud {
+        gap: 6px;
+        padding-left: 42px;
+      }
+      .hud-pill {
+        padding: 4px 8px;
+      }
+      .hud-val {
+        font-size: 13px;
+      }
+      .legend-card {
+        display: none;
+      }
+      #drift-panel {
+        width: 152px;
+        padding: 7px 9px;
+      }
+      #tutorial-banner {
+        max-width: 210px;
+        padding: 8px 10px;
+      }
+      .tool-btn {
+        min-width: 72px;
+        min-height: 46px;
+        padding: 4px 8px;
+      }
+      .tool-name {
+        font-size: 12px;
+      }
+      #btn-quake {
+        min-width: 124px;
+        min-height: 46px;
+        font-size: 14px;
+        padding: 6px 12px;
+      }
+    }
+
+    @media (max-height: 460px) {
+      #drift-panel {
+        width: 164px;
+        padding: 6px 8px;
+      }
+      #seismo-canvas {
+        height: 28px;
+      }
+      .legend-card {
+        display: none;
+      }
+      #toolbar {
+        padding: 5px 8px;
+        gap: 6px;
+      }
+      .tool-btn {
+        min-height: 44px;
+        padding: 4px 8px;
+      }
+      #btn-quake {
+        min-height: 44px;
+      }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <!-- Top HUD Bar -->
+    <div id="top-hud" class="hidden">
+      <div class="hud-group pointer-auto">
+        <div class="hud-pill">
+          <div>
+            <div class="hud-label" id="hud-level-label">LEVEL 1/4</div>
+            <div class="hud-val cyan" id="hud-level-name">Oakwood Annex · M 5.5</div>
+          </div>
+        </div>
+        <div class="hud-pill">
+          <div>
+            <div class="hud-label">BUDGET</div>
+            <div class="hud-val amber" id="hud-budget">$300</div>
+          </div>
+        </div>
+        <div class="hud-pill">
+          <div>
+            <div class="hud-label">CODE LIMIT</div>
+            <div class="hud-val" id="hud-code-limit">2.0%</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group pointer-auto">
+        <button id="btn-glossary" class="icon-btn" title="Engineering Field Guide">? Guide</button>
+        <button id="btn-mute" class="icon-btn" title="Toggle Sound">SFX ON</button>
+      </div>
+    </div>
+
+    <!-- Middle Area -->
+    <div id="mid-hud" class="hidden">
+      <div id="left-col">
+        <div class="legend-card pointer-auto">
+          <div class="legend-row"><span class="dot blue"></span> <b>Compression</b> (Squeezing)</div>
+          <div class="legend-row"><span class="dot orange"></span> <b>Tension</b> (Pulling — Needs Rebar!)</div>
+          <div class="legend-row"><span class="dot green"></span> <b>Reinforced</b> (Safe Load Path)</div>
+        </div>
+
+        <div id="tutorial-banner" class="pointer-auto hidden">
+          <div class="tut-header">
+            <span class="tut-step" id="tut-step-label">STEP 1/4</span>
+            <button id="tut-skip" class="tut-btn-sm">Skip</button>
+          </div>
+          <p class="tut-text" id="tut-text"></p>
+          <div class="tut-actions">
+            <button id="tut-next" class="tut-btn-sm primary">Got It</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="drift-panel" class="pointer-auto">
+        <div class="panel-title">
+          <span>STORY DRIFT</span>
+          <span id="hud-timer" style="font-family: var(--font-mono); color: #f59e0b;">READY</span>
+        </div>
+        <div class="drift-rows" id="drift-rows"></div>
+        <canvas id="seismo-canvas" width="186" height="42"></canvas>
+        <div class="freq-readout">
+          <span id="hud-bldg-freq">Bldg: 2.2 Hz</span>
+          <span id="hud-pulse-freq" style="color: #38bdf8;">Pulse: 2.0 Hz</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Engineering Dock -->
+    <div id="bottom-dock" class="hidden">
+      <div id="tuning-strip" class="pointer-auto hidden"></div>
+      <div id="toolbar" class="pointer-auto">
+        <button class="tool-btn active" id="tool-rebar" data-tool="rebar">
+          <span class="tool-name">Steel Rebar</span>
+          <span class="tool-cost">$60</span>
+        </button>
+        <button class="tool-btn" id="tool-isolator" data-tool="isolator">
+          <span class="tool-name">Base Isolator</span>
+          <span class="tool-cost">$90</span>
+        </button>
+        <button class="tool-btn" id="tool-tmd" data-tool="tmd">
+          <span class="tool-name">Roof Damper</span>
+          <span class="tool-cost">$140</span>
+        </button>
+        <button class="tool-btn" id="tool-remove" data-tool="remove">
+          <span class="tool-name">Remove</span>
+          <span class="tool-cost">Refund</span>
+        </button>
+        <button class="btn-primary btn-amber" id="btn-quake">RUN QUAKE TEST</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-badge">K-12 Structural Engineering Lab</div>
+      <h1 class="title-heading">SEISMIC SKYLINE ENGINEER</h1>
+      <p class="title-sub">
+        Plain concrete crushes great under weight, yet snaps when pulled! Reinforce our school on solid bedrock with steel rebar, rubber-lead base isolators, and tuned mass dampers to survive Magnitude 8.0 earthquakes.
+      </p>
+      <div class="title-pills">
+        <span class="title-pill">Steel Rebar Tension Grids</span>
+        <span class="title-pill">Rubber-Lead Base Isolators</span>
+        <span class="title-pill">Tuned Mass Dampers</span>
+      </div>
+      <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+        <button id="btn-start" class="btn-primary">START ENGINEERING</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Concept Pop-Up / Field Guide Modal -->
+  <div id="concept-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-tag" id="concept-tag">ENGINEERING CONCEPT</div>
+      <h2 class="modal-title" id="concept-title">Compression vs. Tension</h2>
+      <div class="glossary-tabs hidden" id="glossary-tabs"></div>
+      <div class="modal-diagram" id="concept-diagram"></div>
+      <p class="modal-body" id="concept-body"></p>
+      <div class="modal-tip" id="concept-tip"></div>
+      <div class="modal-footer">
+        <button id="concept-close" class="btn-primary">GOT IT — BACK TO LAB</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Test Result Modal -->
+  <div id="result-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-tag" id="result-tag">SHAKE-TABLE REPORT</div>
+      <h2 class="modal-title" id="result-title">CODE PASSED!</h2>
+      <div class="stars-row" id="result-stars"></div>
+      <p class="modal-body" id="result-body"></p>
+      <div class="result-stats">
+        <div class="stat-card">
+          <div class="hud-label">PEAK DRIFT</div>
+          <div class="hud-val" id="res-drift">1.2%</div>
+        </div>
+        <div class="stat-card">
+          <div class="hud-label">INTEGRITY</div>
+          <div class="hud-val" id="res-integrity">100%</div>
+        </div>
+        <div class="stat-card">
+          <div class="hud-label">BUDGET LEFT</div>
+          <div class="hud-val amber" id="res-budget">$120</div>
+        </div>
+      </div>
+      <div class="modal-tip" id="result-lesson"></div>
+      <div class="modal-footer">
+        <button id="result-retry" class="btn-secondary">RETRY LEVEL</button>
+        <button id="result-next" class="btn-primary btn-green">NEXT CHALLENGE</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

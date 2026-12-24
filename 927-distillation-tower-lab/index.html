@@ -1,0 +1,1145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Distillation Tower Lab</title>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-panel: rgba(11, 22, 36, 0.88);
+      --bg-panel-solid: #0d1b2c;
+      --bg-card: rgba(18, 35, 56, 0.94);
+      --border-subtle: rgba(82, 182, 224, 0.32);
+      --border-strong: rgba(56, 232, 255, 0.65);
+      --accent-cyan: #38e8ff;
+      --accent-teal: #2dd4bf;
+      --accent-amber: #fbbf24;
+      --accent-danger: #f87171;
+      --accent-success: #4ade80;
+      --text-main: #f0f7ff;
+      --text-muted: #9ec0d9;
+      --font-display: 'ChakraPetch', system-ui, sans-serif;
+      --font-body: 'VarelaRound', system-ui, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #0a1420;
+      color: var(--text-main);
+      font-family: var(--font-body);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* HUD Overlay Root */
+    #hud-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    /* Title Screen Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 45%, rgba(8, 22, 38, 0.45), rgba(6, 13, 24, 0.86));
+      backdrop-filter: blur(2px);
+      transition: opacity 0.3s ease;
+    }
+
+    #title-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .title-card {
+      width: min(560px, 94vw);
+      background: linear-gradient(165deg, rgba(14, 30, 48, 0.94), rgba(9, 19, 32, 0.96));
+      border: 2px solid var(--border-strong);
+      border-radius: 18px;
+      padding: 26px 28px 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), 0 0 30px rgba(56, 232, 255, 0.16);
+      text-align: center;
+    }
+
+    .title-badge {
+      display: inline-block;
+      font-family: var(--font-display);
+      font-size: 13px;
+      letter-spacing: 1.8px;
+      text-transform: uppercase;
+      color: var(--accent-teal);
+      background: rgba(45, 212, 191, 0.14);
+      border: 1px solid rgba(45, 212, 191, 0.4);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .title-card h1 {
+      font-family: var(--font-display);
+      font-size: clamp(28px, 5vw, 44px);
+      line-height: 1.08;
+      margin: 0 0 10px;
+      color: #ffffff;
+      text-shadow: 0 3px 14px rgba(56, 232, 255, 0.35);
+      letter-spacing: 0.5px;
+    }
+
+    .title-subtitle {
+      font-size: clamp(14px, 2vw, 16px);
+      line-height: 1.45;
+      color: var(--text-muted);
+      margin: 0 0 18px;
+    }
+
+    .title-mentor-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: rgba(24, 46, 72, 0.72);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 20px;
+      text-align: left;
+    }
+
+    .mentor-avatar {
+      width: 64px;
+      height: 64px;
+      min-width: 64px;
+      border-radius: 12px;
+      background-color: #16304b;
+      background-image: url('assets/sprites/mentor_sheet_4x1.png');
+      background-size: 400% 100%;
+      background-repeat: no-repeat;
+      border: 2px solid var(--accent-cyan);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    }
+
+    .mentor-avatar.expr-0 { background-position: 0% 0%; }
+    .mentor-avatar.expr-1 { background-position: 33.333% 0%; }
+    .mentor-avatar.expr-2 { background-position: 66.666% 0%; }
+    .mentor-avatar.expr-3 { background-position: 100% 0%; }
+
+    .title-mentor-text {
+      font-size: 14px;
+      line-height: 1.4;
+      color: #e2f2ff;
+    }
+
+    .title-mentor-text strong {
+      color: var(--accent-cyan);
+      font-family: var(--font-display);
+      letter-spacing: 0.4px;
+    }
+
+    .btn-primary {
+      font-family: var(--font-display);
+      font-size: 18px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #041524;
+      background: linear-gradient(135deg, #38e8ff, #2dd4bf);
+      border: none;
+      border-radius: 12px;
+      padding: 13px 32px;
+      min-height: 48px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(56, 232, 255, 0.35);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    .btn-primary:hover { filter: brightness(1.08); }
+    .btn-primary:active { transform: scale(0.97); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-secondary {
+      font-family: var(--font-display);
+      font-size: 14px;
+      letter-spacing: 0.6px;
+      color: var(--text-main);
+      background: rgba(24, 46, 72, 0.9);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 9px 14px;
+      min-height: 44px;
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease, transform 0.1s ease;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(34, 64, 98, 0.95);
+      border-color: var(--accent-cyan);
+    }
+
+    .btn-secondary:active { transform: scale(0.97); }
+
+    /* Top HUD Bar */
+    #top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-left: 44px; /* Clear host top-left play menu */
+    }
+
+    .top-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 7px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+
+    .mission-title-text {
+      font-family: var(--font-display);
+      font-size: 15px;
+      color: #ffffff;
+      letter-spacing: 0.4px;
+    }
+
+    .mission-sub-tag {
+      font-size: 12px;
+      color: var(--accent-teal);
+      background: rgba(45, 212, 191, 0.15);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .energy-readout {
+      font-family: var(--font-display);
+      font-size: 15px;
+      color: var(--accent-amber);
+    }
+
+    .energy-target {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .icon-btn {
+      font-family: var(--font-display);
+      font-size: 13px;
+      color: var(--text-main);
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 0 12px;
+      min-height: 44px;
+      min-width: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      transition: border-color 0.12s, background 0.12s;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--accent-cyan);
+      background: rgba(20, 42, 66, 0.94);
+    }
+
+    /* Vapor Flood Warning Banner */
+    #flood-banner {
+      position: fixed;
+      top: 70px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
+      width: min(560px, calc(100vw - 28px));
+      background: linear-gradient(135deg, rgba(127, 29, 29, 0.96), rgba(88, 16, 22, 0.96));
+      border: 2px solid #f87171;
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 10px 30px rgba(239, 68, 68, 0.4);
+      animation: floodPulse 1.2s ease-in-out infinite;
+    }
+
+    #flood-banner.hidden { display: none; }
+
+    @keyframes floodPulse {
+      0%, 100% { box-shadow: 0 8px 24px rgba(239, 68, 68, 0.35); }
+      50% { box-shadow: 0 8px 32px rgba(248, 113, 113, 0.72); }
+    }
+
+    .flood-title {
+      font-family: var(--font-display);
+      font-size: 16px;
+      color: #fecaca;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      margin-bottom: 2px;
+    }
+
+    .flood-desc {
+      font-size: 13px;
+      line-height: 1.35;
+      color: #fff1f2;
+    }
+
+    /* Main Workspace Layout (Left Controls + Bottom Mentor) */
+    #mid-row {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 0;
+      margin: 8px 0;
+    }
+
+    #control-panel {
+      width: 268px;
+      max-height: 100%;
+      overflow-y: auto;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-display);
+      font-size: 14px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--accent-cyan);
+      border-bottom: 1px solid rgba(82, 182, 224, 0.22);
+      padding-bottom: 6px;
+    }
+
+    .control-block {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .control-name {
+      font-family: var(--font-display);
+      font-size: 14px;
+      color: #e6f4ff;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .term-help {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: rgba(56, 232, 255, 0.16);
+      border: 1px solid rgba(56, 232, 255, 0.5);
+      color: var(--accent-cyan);
+      font-family: var(--font-display);
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .term-help:hover {
+      background: rgba(56, 232, 255, 0.3);
+    }
+
+    .control-val {
+      font-family: var(--font-display);
+      font-size: 15px;
+      color: var(--accent-amber);
+    }
+
+    .control-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* Styled Range Sliders */
+    input[type="range"].lab-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 12px;
+      border-radius: 6px;
+      background: #17304a;
+      outline: none;
+      cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    input[type="range"].lab-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ffffff, #38e8ff);
+      border: 2px solid #091829;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+      cursor: pointer;
+    }
+
+    input[type="range"].lab-slider::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ffffff, #38e8ff);
+      border: 2px solid #091829;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+      cursor: pointer;
+    }
+
+    .heat-track-wrap {
+      position: relative;
+      padding-top: 2px;
+    }
+
+    .flood-marker {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: #f87171;
+      border-radius: 2px;
+      pointer-events: none;
+      box-shadow: 0 0 6px #ef4444;
+    }
+
+    /* Stepper */
+    .stepper-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(14, 29, 46, 0.9);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 4px;
+    }
+
+    .stepper-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
+      border: 1px solid rgba(56, 232, 255, 0.4);
+      background: rgba(25, 52, 82, 0.9);
+      color: #ffffff;
+      font-family: var(--font-display);
+      font-size: 22px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .stepper-btn:hover { background: rgba(38, 78, 120, 0.95); }
+    .stepper-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .stepper-display {
+      font-family: var(--font-display);
+      font-size: 18px;
+      color: var(--accent-cyan);
+      text-align: center;
+      flex: 1;
+    }
+
+    .panel-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .panel-actions button {
+      flex: 1;
+      font-size: 13px;
+      padding: 8px 10px;
+    }
+
+    /* Right Flask Summary Panel (compact readout complement to canvas flasks) */
+    #output-panel {
+      width: 248px;
+      max-height: 100%;
+      overflow-y: auto;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    .port-card {
+      background: rgba(14, 30, 48, 0.85);
+      border: 1px solid rgba(82, 182, 224, 0.24);
+      border-radius: 10px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .port-card.met {
+      border-color: rgba(74, 222, 128, 0.7);
+      background: rgba(16, 44, 38, 0.82);
+    }
+
+    .port-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .port-name-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-display);
+      font-size: 13px;
+      color: #ffffff;
+    }
+
+    .color-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .port-bp {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .port-metrics {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #d6ecff;
+    }
+
+    .purity-good { color: var(--accent-success); font-family: var(--font-display); }
+    .purity-warn { color: var(--accent-amber); font-family: var(--font-display); }
+    .purity-bad { color: var(--accent-danger); font-family: var(--font-display); }
+
+    .progress-bar {
+      width: 100%;
+      height: 7px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.15s linear;
+    }
+
+    /* Bottom Mentor Guide Bar */
+    #mentor-bar {
+      align-self: center;
+      width: min(740px, 100%);
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5);
+    }
+
+    #mentor-bar.hidden { display: none; }
+
+    .mentor-bar-avatar {
+      width: 54px;
+      height: 54px;
+      min-width: 54px;
+    }
+
+    .mentor-bar-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .mentor-bar-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 3px;
+    }
+
+    .mentor-speaker {
+      font-family: var(--font-display);
+      font-size: 14px;
+      color: var(--accent-cyan);
+    }
+
+    .tutorial-step-tag {
+      font-family: var(--font-display);
+      font-size: 11px;
+      color: var(--accent-amber);
+      background: rgba(251, 191, 36, 0.15);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      padding: 1px 7px;
+      border-radius: 6px;
+    }
+
+    .mentor-bar-text {
+      font-size: 14px;
+      line-height: 1.38;
+      color: #eef7ff;
+    }
+
+    .mentor-bar-actions {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* Modals (Concept, Glossary, Missions, Batch Complete) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(5, 12, 22, 0.76);
+      backdrop-filter: blur(3px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.hidden { display: none; }
+
+    .modal-card {
+      width: min(540px, 96vw);
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: var(--bg-card);
+      border: 2px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 22px 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-title {
+      font-family: var(--font-display);
+      font-size: 22px;
+      color: #ffffff;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .modal-body {
+      font-size: 15px;
+      line-height: 1.5;
+      color: #dceeff;
+    }
+
+    .analogy-box {
+      background: rgba(45, 212, 191, 0.12);
+      border-left: 3px solid var(--accent-teal);
+      padding: 10px 12px;
+      border-radius: 0 8px 8px 0;
+      font-size: 14px;
+      color: #d1faf5;
+    }
+
+    .glossary-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .glossary-item {
+      background: rgba(11, 23, 38, 0.85);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .glossary-term-title {
+      font-family: var(--font-display);
+      font-size: 15px;
+      color: var(--accent-cyan);
+      margin-bottom: 4px;
+    }
+
+    .glossary-term-desc {
+      font-size: 14px;
+      line-height: 1.42;
+      color: #e2f2ff;
+    }
+
+    .mission-card-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .mission-select-card {
+      background: rgba(11, 24, 40, 0.9);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 12px 14px;
+      cursor: pointer;
+      text-align: left;
+      color: var(--text-main);
+      transition: border-color 0.12s, background 0.12s;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .mission-select-card:hover {
+      border-color: var(--accent-cyan);
+      background: rgba(20, 44, 70, 0.92);
+    }
+
+    .mission-select-card.active {
+      border-color: var(--accent-teal);
+      box-shadow: 0 0 0 1px var(--accent-teal);
+    }
+
+    .mission-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-display);
+      font-size: 16px;
+    }
+
+    .stars-text {
+      color: var(--accent-amber);
+      letter-spacing: 2px;
+    }
+
+    .summary-stars {
+      font-size: 36px;
+      text-align: center;
+      color: var(--accent-amber);
+      letter-spacing: 6px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .summary-stat {
+      background: rgba(10, 22, 36, 0.85);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .summary-stat-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .summary-stat-val {
+      font-family: var(--font-display);
+      font-size: 18px;
+      color: #ffffff;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 960px) {
+      #control-panel { width: 226px; padding: 10px; gap: 9px; }
+      #output-panel { width: 210px; padding: 10px; gap: 7px; }
+      .mission-sub-tag { display: none; }
+    }
+
+    /* Portrait Phone Layout */
+    @media (max-width: 700px) and (orientation: portrait) {
+      #hud-root {
+        padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)) 8px;
+      }
+      #top-bar {
+        padding-left: 42px;
+        gap: 6px;
+      }
+      .hud-pill { padding: 5px 8px; }
+      .mission-title-text { font-size: 13px; }
+      .energy-target { display: none; }
+      .icon-btn { padding: 0 9px; font-size: 12px; }
+
+      #mid-row {
+        flex-direction: column;
+        justify-content: flex-end;
+        align-items: stretch;
+        gap: 6px;
+        margin: 4px 0;
+      }
+      #output-panel {
+        width: 100%;
+        flex-direction: row;
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding: 6px 8px;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+      #output-panel .panel-header { display: none; }
+      #port-cards-container {
+        flex-direction: row !important;
+        gap: 6px !important;
+      }
+      .port-card { min-width: 152px; padding: 6px 8px; flex-shrink: 0; }
+
+      #control-panel {
+        width: 100%;
+        padding: 8px 10px;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+      #control-panel .panel-header { display: none; }
+      .control-sub { display: none; }
+      .control-name { font-size: 13px; }
+      .stepper-btn { width: 44px; height: 36px; }
+
+      #mentor-bar {
+        padding: 8px 10px;
+        gap: 8px;
+      }
+      .mentor-bar-avatar { width: 44px; height: 44px; min-width: 44px; }
+      .mentor-bar-text { font-size: 13px; }
+    }
+
+    /* Compact Landscape Phone Layout (844x390) */
+    @media (max-height: 450px) and (orientation: landscape) {
+      #hud-root { padding: 6px 10px; }
+      #top-bar { gap: 6px; }
+      .hud-pill { padding: 4px 9px; }
+      .icon-btn { min-height: 36px; min-width: 36px; font-size: 12px; padding: 0 8px; }
+      #control-panel { width: 215px; padding: 8px; gap: 6px; }
+      #control-panel .panel-header { font-size: 12px; padding-bottom: 4px; }
+      .control-sub { display: none; }
+      .stepper-btn { width: 36px; height: 34px; font-size: 18px; }
+      #output-panel { width: 196px; padding: 8px; gap: 6px; }
+      #output-panel .panel-header { font-size: 12px; padding-bottom: 4px; }
+      .port-card { padding: 5px 7px; gap: 3px; }
+      #mentor-bar { padding: 6px 10px; gap: 8px; }
+      .mentor-bar-avatar { width: 40px; height: 40px; min-width: 40px; }
+      .mentor-bar-text { font-size: 12px; }
+      #flood-banner { top: 48px; padding: 6px 10px; }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay" class="interactive">
+    <div class="title-card">
+      <div class="title-badge">K-12 Separation Engineering Lab</div>
+      <h1>DISTILLATION TOWER LAB</h1>
+      <p class="title-subtitle">
+        Separate mixed liquid feedstocks into pure fractions by balancing reboiler heat, tray count, and reflux ratio while minimizing energy use.
+      </p>
+      <div class="title-mentor-row">
+        <div class="mentor-avatar expr-0" aria-hidden="true"></div>
+        <div class="title-mentor-text">
+          <strong>Dr. Maya Lin:</strong> Welcome to the pilot plant! I'll guide you step-by-step through your first Bio-Ethanol batch, then we'll tackle Essential Oils and Crude Feedstock.
+        </div>
+      </div>
+      <button id="btn-start-game" class="btn-primary" disabled>Loading Lab...</button>
+    </div>
+  </div>
+
+  <!-- Main Gameplay HUD Overlay -->
+  <div id="hud-root" style="display: none;">
+    <!-- Top Bar -->
+    <div id="top-bar">
+      <div class="top-group interactive">
+        <button id="btn-missions" class="hud-pill" style="cursor: pointer;" title="Select Feedstock Mission">
+          <span id="hud-mission-title" class="mission-title-text">Batch 1: Bio-Ethanol</span>
+          <span id="hud-mission-sub" class="mission-sub-tag">2 Fractions</span>
+        </button>
+        <div class="hud-pill" title="Cumulative electrical energy used by the reboiler">
+          <span id="hud-energy" class="energy-readout">0.0 kWh</span>
+          <span id="hud-energy-target" class="energy-target">3★ ≤ 28 kWh</span>
+        </div>
+      </div>
+      <div class="top-group interactive">
+        <button id="btn-glossary" class="icon-btn" title="Open Engineering Glossary">Glossary</button>
+        <button id="btn-reset" class="icon-btn" title="Restart Current Batch">Reset</button>
+        <button id="btn-mute" class="icon-btn" title="Toggle Sound">SFX On</button>
+      </div>
+    </div>
+
+    <!-- Vapor Flood Warning Banner -->
+    <div id="flood-banner" class="hidden interactive" role="alert">
+      <div class="mentor-avatar expr-2" style="width:48px;height:48px;min-width:48px;"></div>
+      <div>
+        <div class="flood-title">Vapor Flood Warning!</div>
+        <div id="flood-banner-text" class="flood-desc">
+          Excess reboiler heat is pushing vapor up too fast, backing up liquid on the trays! Dial Reboiler Heat below 78% to recover.
+        </div>
+      </div>
+    </div>
+
+    <!-- Middle Row: Left Controls, Center Open for Canvas Tower, Right Output Flask Readouts -->
+    <div id="mid-row">
+      <aside id="control-panel" class="interactive">
+        <div class="panel-header">
+          <span>Column Controls</span>
+          <span id="hud-column-status" style="font-size:12px;color:#4ade80;">STEADY</span>
+        </div>
+
+        <!-- Reboiler Heat -->
+        <div class="control-block">
+          <div class="control-label-row">
+            <span class="control-name">
+              Reboiler Heat
+              <button class="term-help" data-term="reboiler_heat" aria-label="Explain Reboiler Heat">?</button>
+            </span>
+            <span id="val-heat" class="control-val">50%</span>
+          </div>
+          <div class="heat-track-wrap">
+            <input id="slider-heat" class="lab-slider" type="range" min="0" max="100" step="1" value="50">
+            <div id="heat-flood-marker" class="flood-marker" style="left: 82%;" title="Vapor Flood Threshold"></div>
+          </div>
+          <div class="control-sub">
+            <span id="val-reboiler-temp">Reboiler: 98°C</span>
+            <span id="val-flood-limit" style="color:#fca5a5;">Flood &gt; 82%</span>
+          </div>
+        </div>
+
+        <!-- Tray Count -->
+        <div class="control-block">
+          <div class="control-label-row">
+            <span class="control-name">
+              Separation Trays
+              <button class="term-help" data-term="trays" aria-label="Explain Separation Trays">?</button>
+            </span>
+            <span id="val-tray-hint" class="control-sub" style="margin:0;">Sharper cuts</span>
+          </div>
+          <div class="stepper-row">
+            <button id="btn-tray-minus" class="stepper-btn" aria-label="Decrease Trays">−</button>
+            <div id="val-trays" class="stepper-display">6 Trays</div>
+            <button id="btn-tray-plus" class="stepper-btn" aria-label="Increase Trays">+</button>
+          </div>
+        </div>
+
+        <!-- Reflux Ratio -->
+        <div class="control-block">
+          <div class="control-label-row">
+            <span class="control-name">
+              Top Reflux Ratio
+              <button class="term-help" data-term="reflux_ratio" aria-label="Explain Reflux Ratio">?</button>
+            </span>
+            <span id="val-reflux" class="control-val">2.0 : 1</span>
+          </div>
+          <input id="slider-reflux" class="lab-slider" type="range" min="0.5" max="6.0" step="0.1" value="2.0">
+          <div class="control-sub">
+            <span>Faster Flow</span>
+            <span>Higher Purity</span>
+          </div>
+        </div>
+
+        <div class="panel-actions">
+          <button id="btn-flush" class="btn-secondary" title="Empty flasks to collect fresh pure product">Flush Flasks</button>
+          <button id="btn-pause" class="btn-secondary" title="Pause or Resume Flow">Pause</button>
+        </div>
+      </aside>
+
+      <!-- Right Output Readout Panel -->
+      <aside id="output-panel" class="interactive">
+        <div class="panel-header">
+          <span>Collection Flasks</span>
+          <button class="term-help" data-term="purity" aria-label="Explain Purity">?</button>
+        </div>
+        <div id="port-cards-container" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </aside>
+    </div>
+
+    <!-- Bottom Mentor / Tutorial Bar -->
+    <div id="mentor-bar" class="interactive">
+      <div id="mentor-bar-avatar" class="mentor-avatar mentor-bar-avatar expr-0"></div>
+      <div class="mentor-bar-body">
+        <div class="mentor-bar-header">
+          <span class="mentor-speaker">Dr. Maya Lin</span>
+          <span id="tutorial-step-tag" class="tutorial-step-tag">Step 1 / 5</span>
+        </div>
+        <div id="mentor-bar-text" class="mentor-bar-text">
+          Let's separate Bio-Ethanol from Water!
+        </div>
+      </div>
+      <div class="mentor-bar-actions">
+        <button id="btn-tutorial-next" class="btn-secondary" style="border-color:var(--accent-cyan);">Next</button>
+        <button id="btn-tutorial-skip" class="btn-secondary">Hide</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Concept Pop-up Modal -->
+  <div id="concept-modal" class="modal-backdrop hidden interactive">
+    <div class="modal-card">
+      <h2 class="modal-title">
+        <span id="concept-title">New Engineering Concept</span>
+      </h2>
+      <div style="display:flex;gap:12px;align-items:flex-start;">
+        <div id="concept-avatar" class="mentor-avatar expr-1"></div>
+        <div id="concept-body" class="modal-body"></div>
+      </div>
+      <div id="concept-analogy" class="analogy-box"></div>
+      <div class="modal-footer">
+        <button id="btn-concept-ok" class="btn-primary" style="font-size:15px;padding:10px 24px;">Got It!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Glossary Modal -->
+  <div id="glossary-modal" class="modal-backdrop hidden interactive">
+    <div class="modal-card">
+      <h2 class="modal-title">
+        <span>Engineering Glossary</span>
+        <button id="btn-glossary-close" class="btn-secondary">Close</button>
+      </h2>
+      <div id="glossary-list" class="glossary-list"></div>
+    </div>
+  </div>
+
+  <!-- Mission Selector Modal -->
+  <div id="missions-modal" class="modal-backdrop hidden interactive">
+    <div class="modal-card">
+      <h2 class="modal-title">
+        <span>Feedstock Scenarios</span>
+        <button id="btn-missions-close" class="btn-secondary">Close</button>
+      </h2>
+      <div id="mission-card-list" class="mission-card-list"></div>
+    </div>
+  </div>
+
+  <!-- Batch Complete Summary Modal -->
+  <div id="summary-modal" class="modal-backdrop hidden interactive">
+    <div class="modal-card">
+      <h2 class="modal-title" style="justify-content:center;">
+        <span id="summary-title">Batch Complete!</span>
+      </h2>
+      <div id="summary-stars" class="summary-stars">★★★</div>
+      <div style="display:flex;gap:12px;align-items:center;">
+        <div class="mentor-avatar expr-3"></div>
+        <div id="summary-message" class="modal-body"></div>
+      </div>
+      <div id="summary-stats" class="summary-grid"></div>
+      <div id="summary-takeaway" class="analogy-box"></div>
+      <div class="modal-footer" style="justify-content:center;">
+        <button id="btn-summary-replay" class="btn-secondary">Replay Batch</button>
+        <button id="btn-summary-next" class="btn-primary" style="font-size:15px;padding:10px 24px;">Next Feedstock</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

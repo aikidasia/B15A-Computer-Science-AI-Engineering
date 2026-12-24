@@ -1,0 +1,935 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Slipstream Sculptor — Wind Tunnel Lab</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #071024;
+      --bg-panel: rgba(9, 22, 48, 0.88);
+      --bg-panel-solid: #0a1836;
+      --border-cyan: rgba(0, 240, 255, 0.38);
+      --border-dim: rgba(120, 175, 255, 0.22);
+      --cyan: #00F0FF;
+      --cyan-soft: #78F7FF;
+      --crimson: #FF2A55;
+      --amber: #FFB830;
+      --green: #22F59A;
+      --text-main: #EAF6FF;
+      --text-dim: #9AB8DB;
+      --font-ui: 'Chakra Petch', system-ui, sans-serif;
+      --font-mono: 'Space Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      touch-action: none;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    .ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ================= TITLE OVERLAY ================= */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)) 16px;
+      background: radial-gradient(circle at 50% 45%, rgba(7, 16, 36, 0.36) 0%, rgba(5, 11, 26, 0.78) 100%);
+      pointer-events: auto;
+    }
+
+    .title-card {
+      width: min(560px, 94vw);
+      background: linear-gradient(165deg, rgba(11, 27, 59, 0.92), rgba(7, 16, 36, 0.95));
+      border: 1.5px solid var(--border-cyan);
+      border-radius: 16px;
+      padding: 24px 26px 22px;
+      text-align: center;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65), 0 0 28px rgba(0, 240, 255, 0.14);
+      backdrop-filter: blur(8px);
+    }
+
+    .title-badge {
+      width: 76px;
+      height: 76px;
+      object-fit: contain;
+      margin: 0 auto 8px;
+      display: block;
+      filter: drop-shadow(0 0 12px rgba(0, 240, 255, 0.45));
+    }
+
+    .title-kicker {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      color: var(--cyan);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .title-heading {
+      margin: 0;
+      font-size: clamp(28px, 5vw, 42px);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      line-height: 1.08;
+      color: #FFFFFF;
+      text-shadow: 0 0 22px rgba(0, 240, 255, 0.42);
+    }
+
+    .title-sub {
+      margin: 10px auto 18px;
+      max-width: 440px;
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--text-dim);
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 48px;
+      padding: 12px 28px;
+      border-radius: 10px;
+      border: 1.5px solid var(--cyan);
+      background: linear-gradient(180deg, rgba(0, 240, 255, 0.24), rgba(0, 140, 210, 0.34));
+      color: #FFFFFF;
+      font-family: var(--font-ui);
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.28);
+      transition: transform 0.12s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn-primary:hover, .btn-primary:focus-visible {
+      background: linear-gradient(180deg, rgba(0, 240, 255, 0.38), rgba(0, 160, 230, 0.46));
+      box-shadow: 0 0 26px rgba(0, 240, 255, 0.5);
+      transform: translateY(-1px);
+      outline: none;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--border-dim);
+      background: rgba(12, 30, 64, 0.85);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .btn-secondary:hover, .btn-secondary:focus-visible {
+      border-color: var(--cyan);
+      background: rgba(18, 44, 92, 0.95);
+      outline: none;
+    }
+
+    .stage-select-row {
+      margin-top: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .stage-pill {
+      min-height: 40px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-dim);
+      background: rgba(8, 20, 44, 0.82);
+      color: var(--text-dim);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .stage-pill:hover, .stage-pill.active {
+      border-color: var(--cyan);
+      color: #FFFFFF;
+      background: rgba(0, 240, 255, 0.16);
+    }
+
+    .stage-pill.cleared {
+      border-color: rgba(34, 245, 154, 0.5);
+      color: var(--green);
+    }
+
+    /* ================= TOP HUD BAR ================= */
+    .hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-left: 44px; /* clear host top-left play menu on phones */
+    }
+
+    .hud-cluster {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+    }
+
+    .hud-plate {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-dim);
+      border-radius: 10px;
+      padding: 7px 12px;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    .stage-badge-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--cyan);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .stage-badge-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #FFFFFF;
+      line-height: 1.15;
+    }
+
+    .objective-plate {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-color: var(--border-cyan);
+    }
+
+    .objective-text {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--cyan-soft);
+    }
+
+    .timer-value {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 700;
+      color: #FFFFFF;
+      min-width: 56px;
+      text-align: right;
+    }
+
+    .timer-value.urgent {
+      color: var(--crimson);
+      text-shadow: 0 0 10px rgba(255, 42, 85, 0.65);
+    }
+
+    .icon-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 6px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border-dim);
+      background: var(--bg-panel);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      backdrop-filter: blur(6px);
+    }
+
+    .icon-btn:hover, .icon-btn:focus-visible {
+      border-color: var(--cyan);
+      color: #FFFFFF;
+      outline: none;
+    }
+
+    /* ================= STATUS BANNERS (GUST / STALL / TUTORIAL) ================= */
+    .mid-banners {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      margin: 6px auto auto;
+      max-width: min(620px, 92vw);
+    }
+
+    #gust-banner {
+      pointer-events: none;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--amber);
+      background: rgba(48, 28, 6, 0.88);
+      color: #FFE09E;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      box-shadow: 0 0 18px rgba(255, 184, 48, 0.35);
+    }
+
+    #stall-banner {
+      pointer-events: none;
+      padding: 6px 16px;
+      border-radius: 999px;
+      border: 1.5px solid var(--crimson);
+      background: rgba(58, 8, 22, 0.92);
+      color: #FFD1DC;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      box-shadow: 0 0 22px rgba(255, 42, 85, 0.5);
+    }
+
+    #tutorial-banner {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      width: min(580px, 92vw);
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1.5px solid var(--cyan);
+      background: rgba(7, 20, 46, 0.92);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55), 0 0 18px rgba(0, 240, 255, 0.22);
+    }
+
+    .tut-step-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--cyan);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .tut-text {
+      font-size: 14px;
+      line-height: 1.35;
+      color: #FFFFFF;
+      margin-top: 2px;
+    }
+
+    /* ================= BOTTOM TELEMETRY BAR ================= */
+    .hud-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .telemetry-strip {
+      pointer-events: auto;
+      display: flex;
+      align-items: stretch;
+      gap: 10px;
+      flex-wrap: wrap;
+      flex: 1 1 auto;
+    }
+
+    .metric-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-dim);
+      border-radius: 10px;
+      padding: 8px 12px;
+      min-width: 145px;
+      flex: 1 1 150px;
+      max-width: 240px;
+      backdrop-filter: blur(6px);
+    }
+
+    .metric-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .metric-val {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 700;
+      color: #FFFFFF;
+    }
+
+    .metric-val.good { color: var(--cyan); }
+    .metric-val.warn { color: var(--amber); }
+    .metric-val.bad  { color: var(--crimson); }
+
+    .meter-track {
+      position: relative;
+      height: 8px;
+      margin-top: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: visible;
+    }
+
+    .meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--cyan), var(--crimson));
+      transition: width 0.08s linear;
+    }
+
+    .meter-target-tick {
+      position: absolute;
+      top: -3px;
+      width: 2px;
+      height: 14px;
+      background: var(--green);
+      box-shadow: 0 0 6px var(--green);
+    }
+
+    .flow-pill {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .flow-pill.laminar { background: rgba(0, 240, 255, 0.18); color: var(--cyan); border: 1px solid rgba(0, 240, 255, 0.45); }
+    .flow-pill.transitional { background: rgba(255, 184, 48, 0.18); color: var(--amber); border: 1px solid rgba(255, 184, 48, 0.45); }
+    .flow-pill.turbulent, .flow-pill.stalled { background: rgba(255, 42, 85, 0.2); color: #FF708D; border: 1px solid rgba(255, 42, 85, 0.55); }
+
+    .control-box {
+      pointer-events: auto;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-cyan);
+      border-radius: 10px;
+      padding: 8px 12px;
+      min-width: 190px;
+      backdrop-filter: blur(6px);
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 5px;
+    }
+
+    .slider-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--cyan);
+      min-height: 28px;
+      cursor: pointer;
+    }
+
+    .mini-nudge {
+      min-width: 34px;
+      min-height: 34px;
+      border-radius: 7px;
+      border: 1px solid var(--border-dim);
+      background: rgba(14, 34, 72, 0.9);
+      color: #FFFFFF;
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .mini-nudge:hover { border-color: var(--cyan); }
+
+    #hold-progress-box {
+      pointer-events: none;
+      background: rgba(6, 36, 48, 0.92);
+      border: 1.5px solid var(--green);
+      border-radius: 10px;
+      padding: 8px 14px;
+      min-width: 190px;
+      box-shadow: 0 0 20px rgba(34, 245, 154, 0.3);
+    }
+
+    .hold-label {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--green);
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .hold-bar-track {
+      height: 8px;
+      margin-top: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+    }
+
+    .hold-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--green));
+      transition: width 0.06s linear;
+    }
+
+    /* ================= MODALS (CONCEPT, GLOSSARY, RESULT) ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(4, 10, 24, 0.76);
+      backdrop-filter: blur(6px);
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: min(560px, 94vw);
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: linear-gradient(170deg, #0c1f44, #071228);
+      border: 1.5px solid var(--border-cyan);
+      border-radius: 16px;
+      padding: 22px 24px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.72), 0 0 24px rgba(0, 240, 255, 0.16);
+    }
+
+    .modal-kicker {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--cyan);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .modal-title {
+      margin: 4px 0 12px;
+      font-size: 24px;
+      font-weight: 700;
+      color: #FFFFFF;
+    }
+
+    .modal-body {
+      font-size: 15px;
+      line-height: 1.52;
+      color: var(--text-main);
+      margin-bottom: 14px;
+    }
+
+    .callout-box {
+      border-radius: 10px;
+      padding: 11px 14px;
+      margin-bottom: 12px;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .callout-box.tip {
+      background: rgba(0, 240, 255, 0.1);
+      border: 1px solid rgba(0, 240, 255, 0.34);
+      color: var(--cyan-soft);
+    }
+
+    .callout-box.realworld {
+      background: rgba(34, 245, 154, 0.09);
+      border: 1px solid rgba(34, 245, 154, 0.34);
+      color: #C4FFE3;
+    }
+
+    .callout-title {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-weight: 700;
+      margin-bottom: 4px;
+      opacity: 0.9;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+
+    .glossary-item {
+      border-bottom: 1px solid rgba(120, 175, 255, 0.16);
+      padding: 10px 0;
+    }
+
+    .glossary-item:last-child {
+      border-bottom: none;
+    }
+
+    .glossary-term {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-bottom: 3px;
+    }
+
+    .glossary-desc {
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--text-dim);
+    }
+
+    .result-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .result-stat {
+      background: rgba(6, 16, 36, 0.85);
+      border: 1px solid var(--border-dim);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .result-stat-label {
+      font-size: 11px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .result-stat-val {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-top: 4px;
+    }
+
+    /* ================= RESPONSIVE PHONE LAYOUT ================= */
+    @media (max-width: 760px) {
+      .ui-layer {
+        padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+      }
+      .hud-top {
+        padding-left: 42px;
+        gap: 6px;
+      }
+      .hud-plate {
+        padding: 5px 9px;
+      }
+      .stage-badge-title {
+        font-size: 14px;
+      }
+      .objective-text {
+        font-size: 12px;
+      }
+      .metric-box {
+        min-width: 108px;
+        padding: 6px 9px;
+        flex: 1 1 108px;
+      }
+      .metric-val {
+        font-size: 15px;
+      }
+      .control-box {
+        min-width: 165px;
+        padding: 6px 9px;
+      }
+      .title-card {
+        padding: 18px 16px;
+      }
+      .title-badge {
+        width: 58px;
+        height: 58px;
+      }
+      .modal-card {
+        padding: 16px 16px;
+      }
+    }
+
+    @media (max-height: 440px) {
+      /* Compact landscape phone layout */
+      .hud-plate { padding: 4px 8px; }
+      .metric-box { padding: 4px 8px; }
+      .metric-val { font-size: 14px; }
+      .stage-badge-label { display: none; }
+      .title-badge { width: 48px; height: 48px; margin-bottom: 4px; }
+      .title-sub { margin: 6px auto 12px; font-size: 13px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- TITLE OVERLAY -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <img class="title-badge" src="assets/sprites/aero_badge.png" alt="Slipstream Sculptor Crest">
+      <div class="title-kicker">Aerodynamics Wind Tunnel Lab</div>
+      <h1 class="title-heading">SLIPSTREAM SCULPTOR</h1>
+      <p class="title-sub">
+        Sculpt hulls, aero bike helmets, and airplane wings in a live smoke wind tunnel. Turn turbulent crimson wakes into smooth cyan laminar flow!
+      </p>
+      <button id="btn-start" class="btn-primary" disabled>Initializing Lab...</button>
+      <div id="title-stage-select" class="stage-select-row"></div>
+    </div>
+  </div>
+
+  <!-- LIVE HUD OVERLAY -->
+  <div id="hud-overlay" class="ui-layer hidden">
+    <div class="hud-top">
+      <div class="hud-cluster">
+        <div class="hud-plate">
+          <div id="hud-stage-kicker" class="stage-badge-label">STAGE 1 OF 3</div>
+          <div id="hud-stage-title" class="stage-badge-title">Teardrop Hull</div>
+        </div>
+        <div class="hud-plate objective-plate">
+          <div>
+            <div class="stage-badge-label">TARGET</div>
+            <div id="hud-objective" class="objective-text">Drag Cd ≤ 0.14</div>
+          </div>
+          <div id="hud-timer" class="timer-value">75.0s</div>
+        </div>
+      </div>
+
+      <div class="hud-cluster">
+        <button id="btn-guide" class="icon-btn" title="Aero Guide Glossary">Guide</button>
+        <button id="btn-reset" class="icon-btn" title="Reset Shape (R)">Reset</button>
+        <button id="btn-stages" class="icon-btn" title="Stage Select">Stages</button>
+        <button id="btn-mute" class="icon-btn" title="Toggle Audio">Sound</button>
+      </div>
+    </div>
+
+    <div class="mid-banners">
+      <div id="stall-banner" class="hidden">WING STALL! LOWER ANGLE OF ATTACK OR SMOOTH LEADING EDGE</div>
+      <div id="gust-banner" class="hidden">CROSS-WIND GUST: +5.0°</div>
+      <div id="tutorial-banner" class="hidden">
+        <div>
+          <div id="tut-step-tag" class="tut-step-tag">STEP 1 OF 3</div>
+          <div id="tut-text" class="tut-text">Drag the glowing cyan handles to sculpt the shape.</div>
+        </div>
+        <button id="btn-tut-skip" class="btn-secondary">Got It</button>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="telemetry-strip">
+        <div class="metric-box">
+          <div class="metric-header">
+            <span>Drag (C<sub>d</sub>)</span>
+            <span id="hud-cd-target">Goal ≤ 0.14</span>
+          </div>
+          <div id="hud-cd-val" class="metric-val bad">0.54</div>
+          <div class="meter-track">
+            <div id="hud-cd-bar" class="meter-fill" style="width: 75%;"></div>
+            <div id="hud-cd-tick" class="meter-target-tick" style="left: 23%;"></div>
+          </div>
+        </div>
+
+        <div id="metric-lift-box" class="metric-box hidden">
+          <div class="metric-header">
+            <span>Lift / L:D</span>
+            <span id="hud-ld-target">L/D ≥ 11</span>
+          </div>
+          <div id="hud-ld-val" class="metric-val">0.0 / 0.0</div>
+          <div class="meter-track">
+            <div id="hud-ld-bar" class="meter-fill" style="width: 20%; background: linear-gradient(90deg, #FF2A55, #00F0FF);"></div>
+            <div id="hud-ld-tick" class="meter-target-tick" style="left: 55%;"></div>
+          </div>
+        </div>
+
+        <div class="metric-box">
+          <div class="metric-header">
+            <span>Flow &amp; Re</span>
+            <span id="hud-re-val">Re 2.8e5</span>
+          </div>
+          <div id="hud-flow-pill" class="flow-pill turbulent">TURBULENT</div>
+        </div>
+
+        <div id="control-aoa-box" class="control-box hidden">
+          <div class="metric-header">
+            <span>Angle of Attack</span>
+            <span id="hud-aoa-val" style="color: var(--cyan); font-family: var(--font-mono);">+6.0°</span>
+          </div>
+          <div class="slider-row">
+            <button id="btn-aoa-down" class="mini-nudge" aria-label="Decrease angle">-</button>
+            <input id="input-aoa" type="range" min="-4" max="22" step="0.5" value="6">
+            <button id="btn-aoa-up" class="mini-nudge" aria-label="Increase angle">+</button>
+          </div>
+        </div>
+
+        <div id="control-speed-box" class="control-box hidden">
+          <div class="metric-header">
+            <span>Tunnel Airspeed</span>
+            <span id="hud-speed-val" style="color: var(--cyan); font-family: var(--font-mono);">30 m/s</span>
+          </div>
+          <div class="slider-row">
+            <input id="input-speed" type="range" min="12" max="65" step="1" value="30">
+          </div>
+        </div>
+
+        <div id="hold-progress-box" class="hidden">
+          <div class="hold-label">LAMINAR LOCK-IN</div>
+          <div class="hold-bar-track">
+            <div id="hold-bar-fill" class="hold-bar-fill"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONCEPT EXPLANATION MODAL -->
+  <div id="concept-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div id="concept-kicker" class="modal-kicker">AERODYNAMICS CONCEPT</div>
+      <h2 id="concept-title" class="modal-title">Laminar vs. Turbulent Flow</h2>
+      <div id="concept-body" class="modal-body"></div>
+      <div class="callout-box tip">
+        <div class="callout-title">In The Wind Tunnel</div>
+        <div id="concept-tip"></div>
+      </div>
+      <div class="callout-box realworld">
+        <div class="callout-title">Real-World Engineering</div>
+        <div id="concept-realworld"></div>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-concept-ok" class="btn-primary">Start Testing</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GLOSSARY / AERO GUIDE MODAL -->
+  <div id="glossary-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-kicker">K-12 FIELD REFERENCE</div>
+      <h2 class="modal-title">Aero Engineer's Guide</h2>
+      <div id="glossary-list"></div>
+      <div class="modal-actions">
+        <button id="btn-glossary-close" class="btn-primary">Back to Tunnel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STAGE RESULT MODAL -->
+  <div id="result-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div id="result-kicker" class="modal-kicker">TEST RUN COMPLETE</div>
+      <h2 id="result-title" class="modal-title">Streamlined Success!</h2>
+      <div id="result-body" class="modal-body"></div>
+      <div id="result-stats" class="result-stats-grid"></div>
+      <div class="callout-box realworld">
+        <div class="callout-title">Engineering Takeaway</div>
+        <div id="result-takeaway"></div>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-result-retry" class="btn-secondary">Retry Profile</button>
+        <button id="btn-result-next" class="btn-primary">Next Challenge</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

@@ -1,0 +1,909 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Power Grid Router</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #070d20;
+      --panel-bg: rgba(11, 20, 46, 0.92);
+      --panel-border: rgba(56, 189, 248, 0.34);
+      --amber: #fbbf24;
+      --amber-glow: rgba(251, 191, 36, 0.35);
+      --cyan: #22d3ee;
+      --magenta: #e879f9;
+      --danger: #f87171;
+      --danger-bright: #ef4444;
+      --success: #34d399;
+      --text-main: #eef4ff;
+      --text-muted: #9db2d9;
+      --font-display: 'Chakra Petch', system-ui, sans-serif;
+      --font-mono: 'Space Mono', ui-monospace, monospace;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-display);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Overlay Root */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding:
+        calc(10px + var(--safe-top))
+        calc(12px + var(--safe-right))
+        calc(10px + var(--safe-bottom))
+        calc(12px + var(--safe-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Glassy Schematic Panel */
+    .panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      box-shadow: 0 8px 28px rgba(3, 8, 24, 0.72), inset 0 1px 0 rgba(125, 211, 252, 0.14);
+      backdrop-filter: blur(8px);
+    }
+
+    /* Buttons */
+    .btn {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.04em;
+      color: var(--text-main);
+      background: rgba(24, 39, 82, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      border-radius: 8px;
+      padding: 8px 13px;
+      min-height: 38px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn:hover {
+      background: rgba(35, 58, 118, 0.96);
+      border-color: var(--cyan);
+    }
+    .btn:active {
+      transform: scale(0.96);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #d97706, #f59e0b);
+      color: #0b1124;
+      border-color: #fde68a;
+      box-shadow: 0 0 18px var(--amber-glow);
+    }
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #f59e0b, #fbbf24);
+      border-color: #fffbeb;
+    }
+    .btn-danger {
+      background: rgba(127, 29, 29, 0.9);
+      border-color: var(--danger);
+      color: #fee2e2;
+    }
+    .btn-active {
+      background: rgba(14, 116, 144, 0.85);
+      border-color: var(--cyan);
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.35);
+    }
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 13px;
+      min-height: 34px;
+    }
+
+    @media (pointer: coarse) {
+      .btn {
+        min-height: 44px;
+        min-width: 44px;
+        font-size: 14px;
+      }
+      .btn-sm {
+        min-height: 44px;
+        padding: 8px 12px;
+      }
+    }
+
+    /* TOP HUD */
+    #top-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-brand {
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .contract-badge {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--amber);
+      font-weight: 700;
+    }
+    .contract-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.15;
+    }
+
+    .metrics-strip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 12px;
+      flex-wrap: wrap;
+    }
+    .metric {
+      display: flex;
+      flex-direction: column;
+      min-width: 64px;
+    }
+    .metric-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+    .metric-value {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .metric-value.good { color: var(--success); }
+    .metric-value.warn { color: var(--amber); }
+    .metric-value.bad { color: var(--danger); }
+
+    .stability-box {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 110px;
+    }
+    .stability-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 4px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      overflow: hidden;
+    }
+    .stability-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--success));
+      transition: width 0.15s linear;
+    }
+
+    /* Surge Banner */
+    #surge-banner {
+      align-self: center;
+      margin-top: 6px;
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: rgba(127, 29, 29, 0.94);
+      border: 1px solid #f87171;
+      color: #fef2f2;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.04em;
+      box-shadow: 0 0 24px rgba(239, 68, 68, 0.55);
+      animation: pulseWarn 0.9s infinite alternate;
+    }
+    @keyframes pulseWarn {
+      from { transform: scale(1); box-shadow: 0 0 14px rgba(239, 68, 68, 0.45); }
+      to { transform: scale(1.03); box-shadow: 0 0 28px rgba(239, 68, 68, 0.85); }
+    }
+
+    /* Tutorial Guided Bar */
+    #tutorial-bar {
+      align-self: center;
+      margin-top: 6px;
+      max-width: 680px;
+      width: calc(100% - 16px);
+      padding: 10px 14px;
+      border-color: rgba(251, 191, 36, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .tut-step-tag {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--amber);
+      margin-bottom: 2px;
+    }
+    .tut-text {
+      font-size: 14px;
+      line-height: 1.35;
+      color: var(--text-main);
+    }
+
+    /* Bottom Dock */
+    #bottom-hud {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    #status-strip {
+      padding: 7px 12px;
+      font-size: 13px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      max-width: 640px;
+    }
+    #status-strip strong {
+      color: var(--amber);
+    }
+
+    /* Floating Side/Bottom Drawers (Transformer Inspector, 3-Phase Scope, Upgrades) */
+    .drawer {
+      position: fixed;
+      right: calc(14px + var(--safe-right));
+      bottom: calc(64px + var(--safe-bottom));
+      width: min(350px, calc(100vw - 28px));
+      max-height: calc(100dvh - 150px);
+      overflow-y: auto;
+      padding: 14px;
+      z-index: 30;
+    }
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid rgba(56, 189, 248, 0.22);
+      padding-bottom: 8px;
+    }
+    .drawer-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--amber);
+    }
+
+    .coil-visual {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(7, 13, 32, 0.8);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+    .coil-col {
+      text-align: center;
+      flex: 1;
+    }
+    .coil-col-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+    .coil-col-val {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+    .coil-arrow {
+      font-size: 18px;
+      color: var(--amber);
+      font-weight: 700;
+    }
+
+    .ratio-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .formula-box {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #cbd5e1;
+      background: rgba(15, 23, 42, 0.78);
+      border-left: 3px solid var(--amber);
+      padding: 8px 10px;
+      border-radius: 4px;
+      line-height: 1.45;
+      margin-top: 8px;
+    }
+
+    /* 3-Phase Oscilloscope */
+    #scope-canvas {
+      width: 100%;
+      height: 116px;
+      border-radius: 8px;
+      background: #060b1c;
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      display: block;
+      margin-bottom: 10px;
+    }
+    .phase-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    .phase-row-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .phase-row-kw {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .phase-pills {
+      display: flex;
+      gap: 4px;
+    }
+    .phase-pill {
+      width: 34px;
+      height: 32px;
+      border-radius: 6px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .phase-pill.active-A { background: rgba(245, 158, 11, 0.28); border-color: var(--amber); color: var(--amber); }
+    .phase-pill.active-B { background: rgba(34, 211, 238, 0.25); border-color: var(--cyan); color: var(--cyan); }
+    .phase-pill.active-C { background: rgba(232, 121, 249, 0.25); border-color: var(--magenta); color: var(--magenta); }
+
+    /* Upgrades */
+    .upgrade-card {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .upgrade-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .upgrade-name {
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--text-main);
+    }
+    .upgrade-desc {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    /* Modal Backdrop (Title, Concept Cards, Contract Complete, Levels) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 9, 24, 0.72);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-card {
+      width: min(520px, 100%);
+      max-height: calc(100dvh - 32px);
+      overflow-y: auto;
+      padding: 20px 22px;
+    }
+
+    /* Title Screen (over live animated grid) */
+    #title-screen {
+      background: radial-gradient(circle at center, rgba(7, 13, 32, 0.45) 0%, rgba(5, 9, 24, 0.86) 100%);
+      backdrop-filter: blur(2px);
+    }
+    .title-card {
+      width: min(540px, 100%);
+      padding: 26px 28px;
+      text-align: center;
+      border-color: rgba(251, 191, 36, 0.52);
+      box-shadow: 0 0 48px rgba(14, 165, 233, 0.22), 0 18px 48px rgba(2, 6, 20, 0.85);
+    }
+    .title-kicker {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 6px;
+    }
+    .title-h1 {
+      margin: 0 0 8px 0;
+      font-size: clamp(30px, 5vw, 44px);
+      line-height: 1.06;
+      letter-spacing: 0.04em;
+      color: var(--amber);
+      text-shadow: 0 0 24px rgba(251, 191, 36, 0.4);
+    }
+    .title-sub {
+      margin: 0 auto 18px auto;
+      font-size: 15px;
+      line-height: 1.45;
+      color: #cbd5e1;
+      max-width: 440px;
+    }
+    .title-pills {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .title-pill {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--cyan);
+    }
+    .title-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Concept Explanation Card */
+    .concept-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #0b1124;
+      background: var(--amber);
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    .concept-title {
+      margin: 0 0 10px 0;
+      font-size: 22px;
+      color: var(--text-main);
+    }
+    .concept-body {
+      margin: 0 0 12px 0;
+      font-size: 15px;
+      line-height: 1.5;
+      color: #dbeafe;
+    }
+    .concept-analogy {
+      background: rgba(34, 211, 238, 0.1);
+      border: 1px solid rgba(34, 211, 238, 0.3);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: #cffafe;
+      margin-bottom: 12px;
+    }
+
+    /* Level Select Grid */
+    .level-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 12px 0 16px 0;
+    }
+    .level-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid rgba(56, 189, 248, 0.26);
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+      color: var(--text-main);
+      font-family: var(--font-display);
+    }
+    .level-item:hover {
+      border-color: var(--amber);
+      background: rgba(24, 39, 82, 0.9);
+    }
+    .level-item.locked {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* Compact mobile responsive tweaks */
+    @media (max-width: 720px) {
+      #ui-root {
+        padding:
+          calc(6px + var(--safe-top))
+          calc(8px + var(--safe-right))
+          calc(6px + var(--safe-bottom))
+          calc(8px + var(--safe-left));
+      }
+      .hud-brand {
+        padding: 4px 8px;
+      }
+      .contract-title {
+        font-size: 13px;
+      }
+      .metrics-strip {
+        padding: 4px 8px;
+        gap: 8px;
+      }
+      .metric {
+        min-width: 52px;
+      }
+      .metric-value {
+        font-size: 13px;
+      }
+      #status-strip {
+        font-size: 12px;
+        padding: 5px 8px;
+      }
+      .drawer {
+        left: 10px;
+        right: 10px;
+        width: auto;
+        bottom: calc(56px + var(--safe-bottom));
+        max-height: 55dvh;
+      }
+    }
+
+    @media (max-height: 460px) {
+      #ui-root {
+        padding: 5px 10px;
+      }
+      #top-hud {
+        flex-wrap: nowrap;
+        gap: 6px;
+      }
+      .hud-brand {
+        padding: 3px 8px;
+      }
+      .contract-badge { font-size: 9px; }
+      .contract-title { font-size: 12px; }
+      .metrics-strip {
+        padding: 3px 8px;
+        gap: 6px;
+      }
+      .metric { min-width: 44px; }
+      .metric-label { font-size: 9px; }
+      .metric-value { font-size: 12px; }
+      .stability-box { min-width: 78px; }
+      .btn-sm {
+        padding: 4px 8px;
+        font-size: 11.5px;
+        min-height: 30px;
+      }
+      #tutorial-bar {
+        padding: 5px 10px;
+        margin-top: 2px;
+      }
+      .tut-step-tag { font-size: 10px; }
+      .tut-text { font-size: 12px; line-height: 1.25; }
+      #status-strip { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <!-- TOP STACK (always pinned to top so center grid is 100% clear) -->
+    <div id="top-stack" style="display:flex; flex-direction:column; gap:6px; width:100%;">
+      <!-- TOP BAR -->
+      <div id="top-hud" class="hidden">
+        <div class="hud-group">
+          <div class="panel hud-brand interactive">
+            <div>
+              <div class="contract-badge" id="hud-contract-num">CONTRACT 1</div>
+              <div class="contract-title" id="hud-contract-name">War of the Currents</div>
+            </div>
+          </div>
+          <div class="panel metrics-strip interactive">
+            <div class="metric">
+              <span class="metric-label">Efficiency</span>
+              <span class="metric-value" id="hud-efficiency">0%</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Heat Loss</span>
+              <span class="metric-value" id="hud-loss">0.0 kW</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Funding</span>
+              <span class="metric-value warn" id="hud-funding">$0</span>
+            </div>
+            <div class="stability-box">
+              <span class="metric-label" id="hud-goal-label">Grid Goal: 0%</span>
+              <div class="stability-track">
+                <div class="stability-fill" id="hud-stability-fill"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-group interactive">
+          <button class="btn btn-sm hidden" id="btn-phase">3-Phase</button>
+          <button class="btn btn-sm" id="btn-upgrades">Upgrades</button>
+          <button class="btn btn-sm" id="btn-guide">Guide</button>
+          <button class="btn btn-sm" id="btn-levels">Contracts</button>
+          <button class="btn btn-sm" id="btn-restart">Reset</button>
+          <button class="btn btn-sm" id="btn-mute">Sound: ON</button>
+        </div>
+      </div>
+
+      <!-- SURGE ALERT -->
+      <div id="surge-banner" class="hidden">INDUSTRIAL SURGE DETECTED</div>
+
+      <!-- TUTORIAL BAR -->
+      <div id="tutorial-bar" class="panel interactive hidden">
+        <div>
+          <div class="tut-step-tag" id="tut-step-tag">TUTORIAL STEP 1 / 3</div>
+          <div class="tut-text" id="tut-text">Connect the DC Plant to Oakridge Homes to see what happens over 200 km of wire!</div>
+        </div>
+        <button class="btn btn-sm" id="btn-tut-skip">Skip</button>
+      </div>
+    </div>
+
+    <!-- BOTTOM DOCK -->
+    <div id="bottom-hud" class="hidden">
+      <div id="status-strip" class="panel interactive">
+        <span id="status-hint"><strong>Tip:</strong> Tap or drag between two nodes to route a cable. Tap a cable to remove it. Tap a Transformer to wind its coils.</span>
+      </div>
+      <div class="hud-group interactive">
+        <button class="btn btn-sm btn-danger" id="btn-clear-cables">Clear Wires</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TRANSFORMER COIL WINDING DRAWER -->
+  <div id="transformer-drawer" class="panel drawer interactive hidden">
+    <div class="drawer-header">
+      <div class="drawer-title" id="tx-name">Transformer Substation</div>
+      <button class="btn btn-sm" id="btn-tx-close">Close</button>
+    </div>
+    <div class="coil-visual">
+      <div class="coil-col">
+        <div class="coil-col-label">Input (Primary)</div>
+        <div class="coil-col-val" id="tx-vin">0 V</div>
+        <div class="coil-col-label" id="tx-n1">10 turns</div>
+      </div>
+      <div class="coil-arrow" id="tx-ratio-badge">1 : 1</div>
+      <div class="coil-col">
+        <div class="coil-col-label">Output (Secondary)</div>
+        <div class="coil-col-val" id="tx-vout">0 V</div>
+        <div class="coil-col-label" id="tx-n2">10 turns</div>
+      </div>
+    </div>
+    <div class="coil-col-label" style="margin-bottom:6px;">Select Coil Ratio (Primary : Secondary)</div>
+    <div class="ratio-grid" id="tx-ratio-buttons"></div>
+    <div class="metrics-strip" style="padding:6px 0; justify-content:space-between;">
+      <div class="metric">
+        <span class="metric-label">Current</span>
+        <span class="metric-value" id="tx-current">0.0 A</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Load</span>
+        <span class="metric-value" id="tx-load">0 / 60 kW</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Heat</span>
+        <span class="metric-value" id="tx-temp">0%</span>
+      </div>
+    </div>
+    <div class="formula-box" id="tx-formula">
+      V_out = V_in × (N2 / N1)<br>
+      Higher voltage = lower current = far less I²R heat!
+    </div>
+  </div>
+
+  <!-- THREE-PHASE OSCILLOSCOPE DRAWER -->
+  <div id="phase-drawer" class="panel drawer interactive hidden">
+    <div class="drawer-header">
+      <div class="drawer-title">Three-Phase Wave Balancer</div>
+      <button class="btn btn-sm" id="btn-phase-close">Close</button>
+    </div>
+    <canvas id="scope-canvas" width="320" height="116"></canvas>
+    <div class="metrics-strip" style="padding:2px 0 8px 0; justify-content:space-between;">
+      <div class="metric">
+        <span class="metric-label">Phase Balance</span>
+        <span class="metric-value" id="phase-balance-val">100%</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Neutral Return</span>
+        <span class="metric-value" id="phase-neutral-val">0.0 A</span>
+      </div>
+    </div>
+    <div id="phase-loads-list"></div>
+    <div class="formula-box">
+      Spread districts evenly across Phases A (0°), B (120°), and C (240°) so their waves cancel on the neutral wire!
+    </div>
+  </div>
+
+  <!-- UPGRADES DRAWER -->
+  <div id="upgrades-drawer" class="panel drawer interactive hidden">
+    <div class="drawer-header">
+      <div class="drawer-title">Grid Upgrades</div>
+      <button class="btn btn-sm" id="btn-upgrades-close">Close</button>
+    </div>
+    <div id="upgrades-list"></div>
+  </div>
+
+  <!-- TITLE OVERLAY -->
+  <div id="title-screen" class="modal-backdrop interactive">
+    <div class="panel title-card">
+      <div class="title-kicker">Electrical Engineering Simulation</div>
+      <h1 class="title-h1">POWER GRID ROUTER</h1>
+      <p class="title-sub">
+        Master high-voltage AC transmission, wind transformer coil ratios to slash I²R heat loss, balance three-phase sine waves, and defend regional grids from industrial surges.
+      </p>
+      <div class="title-pills">
+        <span class="title-pill">I = P / V</span>
+        <span class="title-pill">Heat Loss = I²R</span>
+        <span class="title-pill">3-Phase 120°</span>
+      </div>
+      <div class="title-actions">
+        <button class="btn btn-primary" id="btn-start" style="font-size:16px; padding:12px 26px;">START CONTRACT 1</button>
+        <button class="btn hidden" id="btn-continue" style="font-size:15px; padding:12px 20px;">CONTINUE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONCEPT EXPLANATION MODAL -->
+  <div id="concept-modal" class="modal-backdrop interactive hidden">
+    <div class="panel modal-card">
+      <span class="concept-tag" id="concept-tag">ENGINEERING CONCEPT</span>
+      <h2 class="concept-title" id="concept-title">Why High-Voltage AC Wins</h2>
+      <p class="concept-body" id="concept-body"></p>
+      <div class="concept-analogy" id="concept-analogy"></div>
+      <div class="formula-box" id="concept-formula" style="margin-bottom:16px;"></div>
+      <div style="display:flex; justify-content:flex-end;">
+        <button class="btn btn-primary" id="btn-concept-ok">Got It!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTRACT COMPLETE / OVERLOAD MODAL -->
+  <div id="result-modal" class="modal-backdrop interactive hidden">
+    <div class="panel modal-card" style="text-align:center;">
+      <span class="concept-tag" id="result-tag">CONTRACT COMPLETE</span>
+      <h2 class="concept-title" id="result-title">Region Powered!</h2>
+      <p class="concept-body" id="result-body"></p>
+      <div class="metrics-strip" style="justify-content:center; margin-bottom:16px;" id="result-stats"></div>
+      <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+        <button class="btn" id="btn-result-replay">Replay</button>
+        <button class="btn btn-primary" id="btn-result-next">Next Contract</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEVEL SELECT / FIELD GUIDE MODAL -->
+  <div id="levels-modal" class="modal-backdrop interactive hidden">
+    <div class="panel modal-card">
+      <div class="drawer-header">
+        <div class="drawer-title" id="levels-modal-title">Regional Power Contracts</div>
+        <button class="btn btn-sm" id="btn-levels-close">Close</button>
+      </div>
+      <div class="level-list" id="levels-list"></div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

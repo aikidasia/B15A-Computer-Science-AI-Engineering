@@ -1,0 +1,1044 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Steady State Reactor — CSTR Process Control</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #08101c;
+      --panel-bg: rgba(11, 21, 36, 0.92);
+      --panel-border: rgba(56, 189, 248, 0.32);
+      --cyan: #38bdf8;
+      --cyan-bright: #7dd3fc;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --red: #f87171;
+      --text-main: #e2eef8;
+      --text-muted: #94aec9;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', system-ui, -apple-system, sans-serif;
+    }
+
+    #app {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Full-bleed schematic canvas */
+    #pid-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      z-index: 1;
+    }
+
+    /* HUD overlay container */
+    #hud-layer {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      grid-template-columns: 1fr 296px;
+      padding: calc(10px + var(--safe-top)) calc(12px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(12px + var(--safe-left));
+      gap: 10px;
+    }
+
+    #hud-layer.hud-hidden {
+      display: none;
+    }
+
+    /* Top telemetry bar */
+    #top-bar {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+      min-height: 48px;
+      padding-left: 44px; /* clear host top-left button on mobile/preview */
+    }
+
+    .hud-strip {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 6px 12px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(6px);
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      display: flex;
+      flex-direction: column;
+      min-width: 72px;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      line-height: 1.1;
+    }
+
+    .stat-value {
+      font-size: 16px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+      color: var(--text-main);
+    }
+
+    .stat-value.good { color: var(--emerald); }
+    .stat-value.warn { color: var(--amber); }
+    .stat-value.danger { color: var(--red); }
+
+    .purity-wrap {
+      display: flex;
+      flex-direction: column;
+      min-width: 132px;
+      gap: 3px;
+    }
+
+    .purity-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .purity-bar-bg {
+      position: relative;
+      height: 7px;
+      border-radius: 4px;
+      background: rgba(148, 174, 201, 0.2);
+      overflow: visible;
+    }
+
+    .purity-bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      background: linear-gradient(90deg, #38bdf8, #34d399);
+      width: 0%;
+      transition: width 0.12s linear;
+    }
+
+    .purity-target-mark {
+      position: absolute;
+      left: 98%;
+      top: -3px;
+      bottom: -3px;
+      width: 2px;
+      background: #fbbf24;
+      box-shadow: 0 0 6px #fbbf24;
+    }
+
+    .top-actions {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      pointer-events: auto;
+      min-height: 40px;
+      min-width: 40px;
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--panel-border);
+      background: var(--panel-bg);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--cyan);
+      background: rgba(20, 42, 70, 0.96);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    .icon-btn.active {
+      border-color: var(--emerald);
+      color: var(--emerald);
+    }
+
+    /* Schematic center area (for non-blocking banners) */
+    #schematic-overlay {
+      grid-column: 1;
+      grid-row: 2;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      padding: 4px 6px;
+    }
+
+    /* Interactive tutorial docked banner */
+    #tutorial-banner {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 560px;
+      background: rgba(9, 24, 43, 0.95);
+      border: 1.5px solid var(--cyan);
+      border-radius: 12px;
+      padding: 10px 14px;
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.55), 0 0 18px rgba(56, 189, 248, 0.18);
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    #tutorial-banner.visible {
+      display: flex;
+    }
+
+    .tut-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .tut-badge {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cyan-bright);
+      background: rgba(56, 189, 248, 0.15);
+      padding: 2px 8px;
+      border-radius: 99px;
+    }
+
+    .tut-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .tut-body {
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--text-main);
+    }
+
+    .tut-goal {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--amber);
+      background: rgba(251, 191, 36, 0.1);
+      border: 1px solid rgba(251, 191, 36, 0.32);
+      border-radius: 6px;
+      padding: 5px 9px;
+    }
+
+    .tut-goal.done {
+      color: var(--emerald);
+      background: rgba(52, 211, 153, 0.12);
+      border-color: rgba(52, 211, 153, 0.45);
+    }
+
+    .tut-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    /* Status toast / surge / clog alert pill */
+    #status-banner {
+      pointer-events: none;
+      padding: 7px 16px;
+      border-radius: 99px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-align: center;
+      display: none;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5);
+    }
+
+    #status-banner.visible { display: inline-block; }
+    #status-banner.alert {
+      background: rgba(153, 27, 27, 0.94);
+      border: 1.5px solid #f87171;
+      color: #fee2e2;
+      animation: pulseAlert 0.8s infinite alternate;
+    }
+    #status-banner.surge {
+      background: rgba(6, 78, 59, 0.94);
+      border: 1.5px solid #34d399;
+      color: #d1fae5;
+    }
+
+    @keyframes pulseAlert {
+      from { box-shadow: 0 0 8px rgba(248, 113, 113, 0.35); }
+      to { box-shadow: 0 0 22px rgba(248, 113, 113, 0.85); }
+    }
+
+    /* Right Control Deck */
+    #control-deck {
+      grid-column: 2;
+      grid-row: 2;
+      pointer-events: auto;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      overflow-y: auto;
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(8px);
+    }
+
+    .deck-heading {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--cyan-bright);
+      border-bottom: 1px solid rgba(56, 189, 248, 0.2);
+      padding-bottom: 5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .sliders-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .control-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: rgba(15, 30, 52, 0.72);
+      border: 1px solid rgba(148, 174, 201, 0.16);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .control-row.highlight {
+      border-color: var(--amber);
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.3);
+    }
+
+    .control-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .control-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .control-val {
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--cyan-bright);
+    }
+
+    .control-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.2;
+    }
+
+    input[type="range"].valve-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 28px;
+      background: transparent;
+      cursor: pointer;
+      margin: 0;
+    }
+
+    input[type="range"].valve-slider::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 4px;
+      background: linear-gradient(90deg, #1e3a5f, #0ea5e9);
+      border: 1px solid rgba(125, 211, 252, 0.28);
+    }
+
+    input[type="range"].valve-slider.heat::-webkit-slider-runnable-track {
+      background: linear-gradient(90deg, #1e3a5f, #f59e0b, #ef4444);
+    }
+
+    input[type="range"].valve-slider.cool::-webkit-slider-runnable-track {
+      background: linear-gradient(90deg, #1e3a5f, #06b6d4, #67e8f9);
+    }
+
+    input[type="range"].valve-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: #e2eef8;
+      border: 2px solid #0284c7;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+      margin-top: -8px;
+    }
+
+    input[type="range"].valve-slider::-moz-range-track {
+      height: 8px;
+      border-radius: 4px;
+      background: linear-gradient(90deg, #1e3a5f, #0ea5e9);
+    }
+
+    input[type="range"].valve-slider::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: #e2eef8;
+      border: 2px solid #0284c7;
+    }
+
+    /* Manual Release Levers */
+    .levers-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .lever-btn {
+      min-height: 54px;
+      padding: 8px 8px;
+      border-radius: 9px;
+      border: 1.5px solid rgba(148, 174, 201, 0.35);
+      background: linear-gradient(180deg, #16263d, #0d1829);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      text-align: center;
+      transition: transform 0.1s, border-color 0.15s, background 0.15s, box-shadow 0.15s;
+    }
+
+    .lever-btn:active { transform: scale(0.96); }
+
+    .lever-sub {
+      font-size: 10px;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+
+    .lever-btn.vent-active {
+      background: linear-gradient(180deg, #9a3412, #7c2d12);
+      border-color: #fb923c;
+      color: #fff7ed;
+      box-shadow: 0 0 14px rgba(251, 146, 60, 0.45);
+    }
+
+    .lever-btn.vent-active .lever-sub { color: #fed7aa; }
+
+    .lever-btn.urgent {
+      background: linear-gradient(180deg, #991b1b, #7f1d1d);
+      border-color: #f87171;
+      color: #fff;
+      animation: pulseAlert 0.65s infinite alternate;
+    }
+
+    .lever-btn.urgent .lever-sub { color: #fecaca; }
+
+    /* Shared Buttons */
+    .btn-primary {
+      min-height: 44px;
+      padding: 10px 22px;
+      border-radius: 9px;
+      border: 1.5px solid #7dd3fc;
+      background: linear-gradient(180deg, #0284c7, #0369a1);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(2, 132, 199, 0.45);
+      transition: transform 0.1s, filter 0.15s;
+    }
+
+    .btn-primary:hover { filter: brightness(1.12); }
+    .btn-primary:active { transform: scale(0.97); }
+
+    .btn-secondary {
+      min-height: 38px;
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 174, 201, 0.4);
+      background: rgba(15, 30, 52, 0.85);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover { border-color: var(--cyan); }
+
+    /* Fullscreen Overlays (Title, Concept Popup, Glossary, Game Over) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(5, 11, 20, 0.72);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.visible {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 520px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: rgba(10, 21, 38, 0.97);
+      border: 1.5px solid var(--cyan);
+      border-radius: 14px;
+      padding: 20px 22px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.75), 0 0 28px rgba(56, 189, 248, 0.16);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-tag {
+      display: inline-flex;
+      align-self: flex-start;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--cyan-bright);
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 99px;
+      padding: 3px 10px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1.2;
+      color: #fff;
+    }
+
+    .modal-body {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--text-main);
+    }
+
+    .real-world-box {
+      background: rgba(52, 211, 153, 0.08);
+      border-left: 3px solid var(--emerald);
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: #d1fae5;
+    }
+
+    .real-world-box strong {
+      display: block;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--emerald);
+      margin-bottom: 3px;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 4px;
+      flex-wrap: wrap;
+    }
+
+    /* Title screen sits cleanly over the live animated P&ID reactor */
+    #title-overlay {
+      background: radial-gradient(circle at center, rgba(6, 14, 26, 0.45), rgba(5, 11, 20, 0.82));
+      z-index: 50;
+    }
+
+    #title-overlay .modal-card {
+      max-width: 540px;
+      text-align: center;
+      align-items: center;
+      border-color: rgba(56, 189, 248, 0.65);
+    }
+
+    .title-heading {
+      margin: 0;
+      font-size: clamp(28px, 5vw, 42px);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+      text-shadow: 0 0 22px rgba(56, 189, 248, 0.5);
+    }
+
+    .title-sub {
+      margin: 0;
+      font-size: 15px;
+      color: var(--cyan-bright);
+    }
+
+    .title-meta {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .title-meta span {
+      background: rgba(15, 30, 52, 0.85);
+      border: 1px solid rgba(148, 174, 201, 0.25);
+      border-radius: 6px;
+      padding: 4px 10px;
+    }
+
+    .title-buttons {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+      width: 100%;
+      margin-top: 6px;
+    }
+
+    /* Glossary items */
+    .glossary-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .glossary-item {
+      background: rgba(15, 30, 52, 0.78);
+      border: 1px solid rgba(148, 174, 201, 0.2);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .glossary-item h4 {
+      margin: 0 0 4px 0;
+      font-size: 15px;
+      color: var(--cyan-bright);
+    }
+
+    .glossary-item p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--text-main);
+    }
+
+    .debrief-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .debrief-stat {
+      background: rgba(15, 30, 52, 0.8);
+      border: 1px solid rgba(148, 174, 201, 0.2);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+
+    .debrief-stat .stat-label { font-size: 10px; }
+    .debrief-stat .stat-value { font-size: 18px; }
+
+    /* Narrow editor pane (~820px) & compact landscape phone */
+    @media (max-width: 900px) {
+      #hud-layer {
+        grid-template-columns: 1fr 248px;
+        padding: calc(6px + var(--safe-top)) calc(8px + var(--safe-right)) calc(6px + var(--safe-bottom)) calc(8px + var(--safe-left));
+        gap: 6px;
+      }
+      #control-deck { padding: 8px; gap: 6px; }
+      .sliders-group { gap: 6px; }
+      .control-row { padding: 5px 7px; gap: 2px; }
+      .control-sub { display: none; }
+      .lever-btn { min-height: 44px; padding: 6px 5px; }
+      .stat-pill { min-width: 58px; }
+      .stat-value { font-size: 14px; }
+    }
+
+    /* Short landscape phone (e.g. 844x390) */
+    @media (max-height: 540px) {
+      #top-bar { min-height: 38px; }
+      .hud-strip { padding: 4px 8px; gap: 8px; }
+      .icon-btn { min-height: 36px; min-width: 36px; padding: 4px 8px; font-size: 12px; }
+      #control-deck { padding: 6px 8px; gap: 5px; }
+      .deck-heading { font-size: 10px; padding-bottom: 3px; }
+      .control-name, .control-val { font-size: 12px; }
+      input[type="range"].valve-slider { height: 22px; }
+      .lever-btn { min-height: 40px; font-size: 11px; }
+      .lever-sub { display: none; }
+      #tutorial-banner { padding: 5px 10px; gap: 3px; }
+      .tut-title { font-size: 13px; }
+      .tut-body { font-size: 11px; line-height: 1.3; }
+      .tut-goal { font-size: 11px; padding: 3px 7px; }
+      .modal-backdrop { padding: 8px; }
+      .modal-card, #title-overlay .modal-card {
+        max-width: 640px;
+        padding: 10px 18px;
+        gap: 6px;
+        max-height: 95dvh;
+      }
+      .title-heading { font-size: 24px; line-height: 1.1; }
+      .title-sub { font-size: 13px; }
+      .modal-title { font-size: 18px; }
+      .modal-body { font-size: 12.5px; line-height: 1.32; }
+      .title-meta { gap: 6px; font-size: 11px; }
+      .title-meta span { padding: 2px 8px; }
+      .title-buttons { margin-top: 2px; gap: 8px; }
+      .btn-primary { min-height: 36px; padding: 6px 16px; font-size: 13px; }
+      .btn-secondary { min-height: 36px; padding: 6px 12px; font-size: 12px; }
+    }
+
+    /* Portrait phone layout (e.g. 390x844) */
+    @media (max-width: 600px) and (orientation: portrait) {
+      #hud-layer {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr auto;
+        padding: calc(8px + var(--safe-top)) calc(8px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(8px + var(--safe-left));
+        gap: 6px;
+      }
+      #top-bar {
+        padding-left: 44px;
+        flex-wrap: wrap;
+      }
+      .hud-strip { padding: 5px 8px; gap: 8px; width: 100%; justify-content: space-between; }
+      .purity-wrap { min-width: 108px; }
+      #schematic-overlay {
+        grid-column: 1;
+        grid-row: 2;
+      }
+      #control-deck {
+        grid-column: 1;
+        grid-row: 3;
+        max-height: 44dvh;
+        padding: 8px 10px;
+        gap: 7px;
+      }
+      .sliders-group {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+      .control-row { padding: 6px 8px; }
+      .control-sub { display: none; }
+      .lever-btn { min-height: 46px; font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <canvas id="pid-canvas" aria-label="Continuous Stirred-Tank Reactor Process Diagram"></canvas>
+
+    <div id="hud-layer" class="hud-hidden">
+      <!-- Top Telemetry Strip -->
+      <header id="top-bar">
+        <div class="hud-strip" id="telemetry-strip">
+          <div class="purity-wrap">
+            <div class="purity-header">
+              <span class="stat-label">Purity (Goal 98%)</span>
+              <span class="stat-value" id="hud-purity">0.0%</span>
+            </div>
+            <div class="purity-bar-bg">
+              <div class="purity-bar-fill" id="hud-purity-bar"></div>
+              <div class="purity-target-mark" title="98% Target"></div>
+            </div>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">Core Temp</span>
+            <span class="stat-value" id="hud-temp">120°C</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">Pressure</span>
+            <span class="stat-value" id="hud-pressure">2.0 bar</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">Grade-A Yield</span>
+            <span class="stat-value" id="hud-yield">0 kg</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">Score</span>
+            <span class="stat-value" id="hud-score">0</span>
+          </div>
+        </div>
+
+        <div class="top-actions">
+          <button class="icon-btn" id="btn-guide" type="button" title="Engineering Field Guide">Guide</button>
+          <button class="icon-btn" id="btn-mute" type="button" title="Toggle Sound">SFX On</button>
+          <button class="icon-btn" id="btn-pause" type="button" title="Pause / Resume">Pause</button>
+        </div>
+      </header>
+
+      <!-- Schematic Center Overlay (Non-blocking Tutorial & Alert Pills) -->
+      <section id="schematic-overlay">
+        <div id="tutorial-banner" role="region" aria-live="polite">
+          <div class="tut-top">
+            <span class="tut-badge" id="tut-step-badge">STEP 1 / 5</span>
+            <span class="tut-title" id="tut-title">Welcome Engineer</span>
+          </div>
+          <div class="tut-body" id="tut-body"></div>
+          <div class="tut-goal" id="tut-goal"></div>
+          <div class="tut-actions">
+            <button class="btn-secondary" id="btn-tut-skip" type="button">Skip Tutorial</button>
+            <button class="btn-primary" id="btn-tut-next" type="button" style="min-height:36px;padding:6px 14px;font-size:13px;">Next Step</button>
+          </div>
+        </div>
+
+        <div id="status-banner" role="status" aria-live="assertive"></div>
+      </section>
+
+      <!-- Tactile P&ID Control Deck -->
+      <aside id="control-deck" aria-label="Reactor Controls">
+        <div class="deck-heading">
+          <span>Process Control Valves</span>
+          <span id="shift-badge">SHIFT 1</span>
+        </div>
+
+        <div class="sliders-group">
+          <div class="control-row" id="ctrl-row-inflow">
+            <div class="control-head">
+              <label class="control-name" for="slider-inflow">Reactant Inflow</label>
+              <span class="control-val" id="val-inflow">220 L/min</span>
+            </div>
+            <input class="valve-slider" id="slider-inflow" type="range" min="60" max="500" step="10" value="220">
+            <span class="control-sub">Feeds raw chemicals into the 10,000L vat.</span>
+          </div>
+
+          <div class="control-row" id="ctrl-row-outflow">
+            <div class="control-head">
+              <label class="control-name" for="slider-outflow">Outflow / Residence</label>
+              <span class="control-val" id="val-outflow">220 L/min</span>
+            </div>
+            <input class="valve-slider" id="slider-outflow" type="range" min="60" max="500" step="10" value="220">
+            <span class="control-sub" id="sub-residence">Residence Time: 29.5 min</span>
+          </div>
+
+          <div class="control-row" id="ctrl-row-catalyst">
+            <div class="control-head">
+              <label class="control-name" for="slider-catalyst">Catalyst Temp</label>
+              <span class="control-val" id="val-catalyst">135 °C</span>
+            </div>
+            <input class="valve-slider heat" id="slider-catalyst" type="range" min="90" max="240" step="5" value="135">
+            <span class="control-sub">Speeds up the reaction for higher purity.</span>
+          </div>
+
+          <div class="control-row" id="ctrl-row-coolant">
+            <div class="control-head">
+              <label class="control-name" for="slider-coolant">Cooling Jacket</label>
+              <span class="control-val" id="val-coolant">40%</span>
+            </div>
+            <input class="valve-slider cool" id="slider-coolant" type="range" min="0" max="100" step="2" value="40">
+            <span class="control-sub">Removes exothermic heat from the vat walls.</span>
+          </div>
+        </div>
+
+        <div class="deck-heading">
+          <span>Emergency Relief Levers</span>
+        </div>
+
+        <div class="levers-group">
+          <button class="lever-btn" id="btn-vent" type="button">
+            <span id="vent-label">PULL VENT LEVER</span>
+            <span class="lever-sub">PRV Steam Release</span>
+          </button>
+          <button class="lever-btn" id="btn-flush" type="button">
+            <span id="flush-label">FLUSH PUMP</span>
+            <span class="lever-sub">Clear Coolant Clog</span>
+          </button>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Title Screen Overlay -->
+    <div class="modal-backdrop visible" id="title-overlay">
+      <div class="modal-card">
+        <span class="modal-tag">Chemical Engineering Simulation</span>
+        <h1 class="title-heading">STEADY STATE REACTOR</h1>
+        <p class="title-sub">10,000L Continuous Stirred-Tank Reactor (CSTR)</p>
+        <p class="modal-body">
+          Step into the control room! Balance reactant inflow, residence time, catalyst heat,
+          and cooling-jacket flow to hit <strong>98% product purity</strong> safely—and survive
+          sudden coolant clogs without triggering thermal runaway.
+        </p>
+        <div class="title-meta">
+          <span>Goal: 98% Purity</span>
+          <span>10,000 L Factory Vat</span>
+          <span id="title-highscore">Best Score: 0</span>
+        </div>
+        <div class="title-buttons">
+          <button class="btn-primary" id="btn-start-tutorial" type="button">START SHIFT</button>
+          <button class="btn-secondary" id="btn-start-free" type="button">SKIP TUTORIAL</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Educational Concept Popup -->
+    <div class="modal-backdrop" id="concept-modal" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <span class="modal-tag" id="concept-tag">Engineering Concept</span>
+        <h2 class="modal-title" id="concept-title">Mass Balance</h2>
+        <p class="modal-body" id="concept-body"></p>
+        <div class="real-world-box">
+          <strong>Real-World Engineering</strong>
+          <span id="concept-realworld"></span>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-primary" id="btn-concept-ok" type="button">Got It — Resume Reactor</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Field Guide / Glossary Modal -->
+    <div class="modal-backdrop" id="guide-modal" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <span class="modal-tag">K-12 Engineering Field Guide</span>
+        <h2 class="modal-title">Reactor Glossary &amp; Rules</h2>
+        <div class="glossary-list" id="glossary-list"></div>
+        <div class="modal-footer">
+          <button class="btn-primary" id="btn-guide-close" type="button">Back to Control Room</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over / Emergency SCRAM Debrief -->
+    <div class="modal-backdrop" id="gameover-modal" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <span class="modal-tag" style="color:#f87171;border-color:rgba(248,113,113,0.45);background:rgba(248,113,113,0.12);">Emergency SCRAM Shutdown</span>
+        <h2 class="modal-title" id="gameover-title">Thermal Runaway!</h2>
+        <p class="modal-body" id="gameover-reason"></p>
+        <div class="debrief-grid">
+          <div class="debrief-stat">
+            <span class="stat-label">Final Score</span>
+            <span class="stat-value" id="debrief-score">0</span>
+          </div>
+          <div class="debrief-stat">
+            <span class="stat-label">Best Score</span>
+            <span class="stat-value good" id="debrief-best">0</span>
+          </div>
+          <div class="debrief-stat">
+            <span class="stat-label">Grade-A Yield</span>
+            <span class="stat-value" id="debrief-yield">0 kg</span>
+          </div>
+          <div class="debrief-stat">
+            <span class="stat-label">Clogs Stabilized</span>
+            <span class="stat-value" id="debrief-clogs">0</span>
+          </div>
+        </div>
+        <div class="real-world-box">
+          <strong>Engineering Takeaway</strong>
+          <span id="gameover-tip"></span>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-secondary" id="btn-gameover-tutorial" type="button">Replay Tutorial</button>
+          <button class="btn-primary" id="btn-gameover-restart" type="button">Restart Shift</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

@@ -1,0 +1,839 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Thermal Loop Lab</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-panel: rgba(11, 22, 39, 0.90);
+      --bg-panel-solid: #0e1e36;
+      --border-cyan: rgba(74, 214, 255, 0.42);
+      --border-warm: rgba(255, 118, 82, 0.55);
+      --text-main: #edf6ff;
+      --text-dim: #9ec0de;
+      --cyan: #38d9ff;
+      --blue: #2d8cff;
+      --coral: #ff6b4a;
+      --amber: #ffbe3d;
+      --green: #3be895;
+      --danger: #ff4f64;
+      --font-display: 'ChakraPetch', system-ui, sans-serif;
+      --font-body: 'VarelaRound', system-ui, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #0b1627;
+      color: var(--text-main);
+      font-family: var(--font-body);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* TOP HUD BAR */
+    #top-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      background: var(--bg-panel);
+      border: 1.5px solid var(--border-cyan);
+      border-radius: 12px;
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.42);
+      backdrop-filter: blur(6px);
+    }
+
+    .hud-metric {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+
+    .hud-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-dim);
+      font-family: var(--font-display);
+    }
+
+    .hud-value {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .hud-sub {
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+
+    .cop-good { color: var(--green) !important; }
+    .cop-ok { color: var(--amber) !important; }
+    .cop-bad { color: var(--danger) !important; }
+
+    .stress-bar-wrap {
+      width: 72px;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 3px;
+    }
+
+    .stress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--green);
+      transition: width 0.15s linear, background-color 0.2s;
+    }
+
+    .icon-btn {
+      background: var(--bg-panel);
+      border: 1.5px solid var(--border-cyan);
+      color: var(--text-main);
+      font-family: var(--font-display);
+      font-size: 14px;
+      padding: 8px 12px;
+      min-height: 40px;
+      min-width: 40px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+      transition: transform 0.1s, border-color 0.15s, background 0.15s;
+    }
+
+    .icon-btn:hover, .icon-btn:focus-visible {
+      border-color: var(--cyan);
+      background: rgba(24, 46, 78, 0.96);
+      outline: none;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    .icon-btn.accent-green {
+      border-color: rgba(59, 232, 149, 0.65);
+      color: var(--green);
+    }
+
+    .icon-btn.accent-warm {
+      border-color: var(--border-warm);
+      color: var(--amber);
+    }
+
+    .badge-dot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--green);
+      color: #062115;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 99px;
+    }
+
+    /* TUTORIAL BANNER */
+    #tutorial-banner {
+      align-self: center;
+      max-width: 640px;
+      width: calc(100% - 16px);
+      background: rgba(13, 30, 54, 0.94);
+      border: 2px solid var(--cyan);
+      border-radius: 14px;
+      padding: 10px 14px;
+      margin-top: 6px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .tut-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .tut-step-tag {
+      font-family: var(--font-display);
+      font-size: 12px;
+      color: var(--cyan);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 2px;
+    }
+
+    .tut-text {
+      font-size: 14px;
+      line-height: 1.35;
+      color: var(--text-main);
+    }
+
+    .tut-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    /* ALERT TOAST (for frost/overheat quick prompt) */
+    #alert-strip {
+      align-self: center;
+      background: rgba(34, 16, 26, 0.92);
+      border: 1.5px solid var(--coral);
+      color: #ffd8cf;
+      font-family: var(--font-display);
+      font-size: 14px;
+      padding: 6px 14px;
+      border-radius: 99px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+      margin-top: 6px;
+      text-align: center;
+    }
+
+    /* BOTTOM CONTROL DECK */
+    #control-deck {
+      width: 100%;
+      max-width: 980px;
+      align-self: center;
+      background: var(--bg-panel);
+      border: 1.5px solid var(--border-cyan);
+      border-radius: 16px;
+      padding: 10px 14px;
+      box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.48);
+      backdrop-filter: blur(8px);
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+      gap: 10px 14px;
+      align-items: center;
+    }
+
+    .ctrl-card {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .ctrl-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 4px;
+    }
+
+    .ctrl-name {
+      font-family: var(--font-display);
+      font-size: 13px;
+      color: var(--text-main);
+      white-space: nowrap;
+    }
+
+    .ctrl-val {
+      font-family: var(--font-display);
+      font-size: 13px;
+      color: var(--cyan);
+    }
+
+    .ctrl-card.warm .ctrl-val {
+      color: var(--coral);
+    }
+
+    input[type='range'].lab-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 10px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.14);
+      outline: none;
+      cursor: pointer;
+      touch-action: pan-x;
+    }
+
+    input[type='range'].lab-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--cyan);
+      border: 2.5px solid #0b1627;
+      box-shadow: 0 0 8px rgba(56, 217, 255, 0.6);
+      cursor: pointer;
+    }
+
+    input[type='range'].lab-slider.warm::-webkit-slider-thumb {
+      background: var(--coral);
+      box-shadow: 0 0 8px rgba(255, 107, 74, 0.6);
+    }
+
+    input[type='range'].lab-slider::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--cyan);
+      border: 2.5px solid #0b1627;
+      cursor: pointer;
+    }
+
+    input[type='range'].lab-slider.warm::-moz-range-thumb {
+      background: var(--coral);
+    }
+
+    .defrost-btn {
+      background: linear-gradient(135deg, #ff8a3d, #e0472b);
+      border: 2px solid #ffd089;
+      color: #fff;
+      font-family: var(--font-display);
+      font-size: 13px;
+      padding: 8px 12px;
+      min-height: 44px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.15;
+      box-shadow: 0 3px 12px rgba(224, 71, 43, 0.45);
+      transition: transform 0.1s, box-shadow 0.15s;
+      white-space: nowrap;
+    }
+
+    .defrost-btn.active {
+      box-shadow: 0 0 18px rgba(255, 190, 61, 0.9);
+      border-color: #fff;
+      transform: scale(1.03);
+    }
+
+    .defrost-btn.urgent {
+      animation: pulseWarm 0.9s infinite alternate;
+    }
+
+    @keyframes pulseWarm {
+      from { box-shadow: 0 0 8px rgba(255, 138, 61, 0.6); }
+      to { box-shadow: 0 0 22px rgba(255, 208, 137, 1); }
+    }
+
+    /* FULLSCREEN OVERLAYS (TITLE, MODALS, GAMEOVER) */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(6, 13, 25, 0.62);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      background: var(--bg-panel-solid);
+      border: 2px solid var(--border-cyan);
+      border-radius: 20px;
+      max-width: 560px;
+      width: 100%;
+      max-height: 88dvh;
+      overflow-y: auto;
+      padding: 22px 24px;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .title-card {
+      max-width: 520px;
+      text-align: center;
+      align-items: center;
+      background: rgba(11, 22, 39, 0.88);
+      border: 2px solid var(--cyan);
+    }
+
+    .title-badge {
+      font-family: var(--font-display);
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      background: rgba(56, 217, 255, 0.14);
+      border: 1px solid rgba(56, 217, 255, 0.4);
+      padding: 4px 12px;
+      border-radius: 99px;
+    }
+
+    .title-heading {
+      font-family: var(--font-display);
+      font-size: clamp(32px, 5vw, 46px);
+      margin: 0;
+      line-height: 1.05;
+      background: linear-gradient(90deg, #5be3ff 0%, #ffffff 50%, #ff8b6b 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: none;
+    }
+
+    .title-desc {
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--text-dim);
+      margin: 0;
+      max-width: 440px;
+    }
+
+    .primary-btn {
+      background: linear-gradient(135deg, #27b8ff, #1d75e8);
+      border: 2px solid #8be6ff;
+      color: #ffffff;
+      font-family: var(--font-display);
+      font-size: 18px;
+      padding: 12px 28px;
+      min-height: 48px;
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(39, 184, 255, 0.4);
+      transition: transform 0.1s, filter 0.15s;
+    }
+
+    .primary-btn:hover {
+      filter: brightness(1.1);
+    }
+
+    .primary-btn:active {
+      transform: scale(0.96);
+    }
+
+    .secondary-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1.5px solid rgba(158, 192, 222, 0.4);
+      color: var(--text-main);
+      font-family: var(--font-display);
+      font-size: 14px;
+      padding: 8px 16px;
+      min-height: 40px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid rgba(158, 192, 222, 0.2);
+      padding-bottom: 10px;
+    }
+
+    .modal-title {
+      font-family: var(--font-display);
+      font-size: 22px;
+      margin: 0;
+      color: var(--cyan);
+    }
+
+    .concept-body {
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--text-main);
+      margin: 0;
+    }
+
+    .realworld-box {
+      background: rgba(59, 232, 149, 0.1);
+      border: 1px solid rgba(59, 232, 149, 0.35);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: #c7f7df;
+    }
+
+    .realworld-box strong {
+      font-family: var(--font-display);
+      color: var(--green);
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    /* UPGRADE GRID */
+    .upgrade-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+
+    .upgrade-item {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1.5px solid rgba(74, 214, 255, 0.25);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .upgrade-item.owned {
+      border-color: rgba(59, 232, 149, 0.65);
+      background: rgba(59, 232, 149, 0.08);
+    }
+
+    .upg-title {
+      font-family: var(--font-display);
+      font-size: 15px;
+      color: var(--text-main);
+    }
+
+    .upg-desc {
+      font-size: 13px;
+      color: var(--text-dim);
+      line-height: 1.35;
+    }
+
+    .upg-buy-btn {
+      background: linear-gradient(135deg, #27c780, #16985e);
+      border: none;
+      color: #041d11;
+      font-family: var(--font-display);
+      font-size: 14px;
+      padding: 8px 12px;
+      min-height: 38px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .upg-buy-btn:disabled {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--text-dim);
+      cursor: not-allowed;
+    }
+
+    .glossary-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .glossary-item {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(158, 192, 222, 0.2);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .glossary-item h4 {
+      margin: 0 0 4px 0;
+      font-family: var(--font-display);
+      color: var(--cyan);
+      font-size: 15px;
+    }
+
+    .glossary-item p {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.4;
+      color: var(--text-main);
+    }
+
+    /* RESPONSIVE ADJUSTMENTS */
+    @media (max-width: 860px) {
+      .hud-pill { padding: 5px 9px; gap: 6px; }
+      .hud-value { font-size: 16px; }
+      #control-deck {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        padding: 8px 12px;
+        gap: 8px 16px;
+      }
+      .ctrl-name, .ctrl-val { font-size: 11.5px; }
+      .defrost-btn {
+        grid-column: 1 / -1;
+        flex-direction: row;
+        gap: 8px;
+        min-height: 44px;
+      }
+    }
+
+    @media (max-height: 450px) {
+      /* Landscape phone */
+      #ui-layer { padding: 6px 10px; }
+      .hud-pill { padding: 4px 8px; }
+      .hud-label { font-size: 10px; }
+      .hud-value { font-size: 14px; }
+      .icon-btn { min-height: 34px; padding: 4px 8px; font-size: 12px; }
+      #control-deck {
+        grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+        padding: 6px 10px;
+        gap: 6px 10px;
+      }
+      .defrost-btn {
+        grid-column: auto;
+        min-height: 36px;
+        padding: 4px 10px;
+        font-size: 12px;
+      }
+      #tutorial-banner {
+        padding: 6px 10px;
+        margin-top: 4px;
+      }
+      .tut-text { font-size: 12.5px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-layer">
+    <!-- TOP HUD -->
+    <div id="top-hud" class="hidden">
+      <div class="hud-group">
+        <div class="hud-pill interactive" id="pill-cop" title="Coefficient of Performance">
+          <div class="hud-metric">
+            <span class="hud-label">Efficiency (COP)</span>
+            <span class="hud-value cop-good" id="hud-cop">3.5 (350%)</span>
+          </div>
+        </div>
+        <div class="hud-pill interactive" id="pill-temp">
+          <div class="hud-metric">
+            <span class="hud-label">Indoor / Target</span>
+            <span class="hud-value" id="hud-indoor">21.5°C / 21°C</span>
+          </div>
+        </div>
+        <div class="hud-pill interactive" id="pill-wave">
+          <div class="hud-metric">
+            <span class="hud-label" id="hud-wave-name">Wave 1: Mild Morning</span>
+            <span class="hud-value" id="hud-outdoor">Out: 26°C • 45s</span>
+          </div>
+        </div>
+        <div class="hud-pill interactive" id="pill-stress">
+          <div class="hud-metric">
+            <span class="hud-label">System Stress</span>
+            <div class="stress-bar-wrap"><div class="stress-bar-fill" id="hud-stress-bar"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <button class="icon-btn accent-green interactive" id="btn-upgrades" type="button">
+          Upgrades <span class="badge-dot" id="hud-gp">0 GP</span>
+        </button>
+        <button class="icon-btn interactive" id="btn-glossary" type="button">Lab Notes</button>
+        <button class="icon-btn interactive" id="btn-mute" type="button" aria-label="Toggle Sound">SFX On</button>
+      </div>
+    </div>
+
+    <!-- MIDDLE FLOATING BANNERS (Tutorial / Alert) -->
+    <div style="display:flex; flex-direction:column; align-items:center; gap:4px;">
+      <div id="tutorial-banner" class="interactive hidden">
+        <div class="tut-body">
+          <div class="tut-step-tag" id="tut-step-tag">Step 1 of 5</div>
+          <div class="tut-text" id="tut-text">Welcome to Thermal Loop Lab!</div>
+        </div>
+        <div class="tut-actions">
+          <button class="secondary-btn" id="btn-tut-skip" type="button">Skip</button>
+          <button class="icon-btn accent-green" id="btn-tut-next" type="button">Next</button>
+        </div>
+      </div>
+      <div id="alert-strip" class="hidden">Coil Freezing! Drag the Defrost Heater across the blue coil!</div>
+    </div>
+
+    <!-- BOTTOM CONTROL DECK -->
+    <div id="control-deck" class="interactive hidden">
+      <div class="ctrl-card warm">
+        <div class="ctrl-header">
+          <span class="ctrl-name">Compressor Pressure</span>
+          <span class="ctrl-val" id="val-comp">55%</span>
+        </div>
+        <input class="lab-slider warm" id="slider-comp" type="range" min="15" max="100" value="55">
+      </div>
+
+      <div class="ctrl-card">
+        <div class="ctrl-header">
+          <span class="ctrl-name">Expansion Valve</span>
+          <span class="ctrl-val" id="val-valve">55%</span>
+        </div>
+        <input class="lab-slider" id="slider-valve" type="range" min="15" max="100" value="55">
+      </div>
+
+      <div class="ctrl-card">
+        <div class="ctrl-header">
+          <span class="ctrl-name">Indoor Evap Fan</span>
+          <span class="ctrl-val" id="val-evap-fan">60%</span>
+        </div>
+        <input class="lab-slider" id="slider-evap-fan" type="range" min="15" max="100" value="60">
+      </div>
+
+      <div class="ctrl-card warm">
+        <div class="ctrl-header">
+          <span class="ctrl-name">Outdoor Cond Fan</span>
+          <span class="ctrl-val" id="val-cond-fan">60%</span>
+        </div>
+        <input class="lab-slider warm" id="slider-cond-fan" type="range" min="15" max="100" value="60">
+      </div>
+
+      <button class="defrost-btn" id="btn-defrost" type="button">
+        <span>Defrost Heater</span>
+        <span style="font-size:11px; opacity:0.9;" id="defrost-status">Drag on Ice</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- TITLE OVERLAY -->
+  <div id="title-overlay" class="overlay-backdrop">
+    <div class="modal-card title-card">
+      <div class="title-badge">K-12 HVAC Thermodynamics Sim</div>
+      <h1 class="title-heading">THERMAL LOOP LAB</h1>
+      <p class="title-desc">
+        Balance a real vapor-compression heat pump! Harness phase-change latent heat to hit
+        <strong>300–400% efficiency (COP 3.0–4.0+)</strong> across shifting weather waves—without freezing the coils or overheating the compressor.
+      </p>
+      <div style="font-family:var(--font-display); font-size:14px; color:var(--green);" id="title-highscore">
+        Best Efficiency Score: 0
+      </div>
+      <button class="primary-btn" id="btn-start" type="button">Start Lab</button>
+    </div>
+  </div>
+
+  <!-- CONCEPT POP-UP MODAL -->
+  <div id="concept-modal" class="overlay-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="concept-title">Latent Heat &amp; Phase Change</h2>
+      </div>
+      <p class="concept-body" id="concept-body"></p>
+      <div class="realworld-box" id="concept-realworld"></div>
+      <div style="display:flex; justify-content:flex-end;">
+        <button class="primary-btn" id="btn-concept-close" type="button">Got It!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- UPGRADES MODAL -->
+  <div id="upgrades-modal" class="overlay-backdrop hidden">
+    <div class="modal-card" style="max-width:640px;">
+      <div class="modal-header">
+        <h2 class="modal-title">Green Energy Upgrades</h2>
+        <span class="badge-dot" style="font-size:14px; padding:4px 10px;" id="modal-gp-count">0 GP</span>
+      </div>
+      <div class="upgrade-grid" id="upgrade-grid"></div>
+      <div style="display:flex; justify-content:flex-end;">
+        <button class="secondary-btn" id="btn-upgrades-close" type="button">Back to Lab</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GLOSSARY / LAB NOTES MODAL -->
+  <div id="glossary-modal" class="overlay-backdrop hidden">
+    <div class="modal-card" style="max-width:600px;">
+      <div class="modal-header">
+        <h2 class="modal-title">HVAC Lab Notes &amp; Glossary</h2>
+      </div>
+      <div class="glossary-list" id="glossary-list"></div>
+      <div style="display:flex; justify-content:flex-end;">
+        <button class="secondary-btn" id="btn-glossary-close" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME OVER / SHIFT TRIP MODAL -->
+  <div id="gameover-modal" class="overlay-backdrop hidden">
+    <div class="modal-card title-card">
+      <div class="title-badge" style="color:var(--coral); border-color:var(--coral);">Safety Shutoff Triggered</div>
+      <h2 class="modal-title" style="font-size:28px; color:#fff;">System Overloaded!</h2>
+      <p class="concept-body" id="gameover-reason">
+        System stress reached 100%. Balance airflow, valve throttling, and defrost icy coils to protect the loop.
+      </p>
+      <div style="display:flex; gap:18px; justify-content:center; font-family:var(--font-display); font-size:16px;">
+        <span style="color:var(--green);" id="go-score">Score: 0</span>
+        <span style="color:var(--cyan);" id="go-wave">Waves Cleared: 0</span>
+      </div>
+      <button class="primary-btn" id="btn-restart" type="button">Restart Shift</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
