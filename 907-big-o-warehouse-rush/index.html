@@ -1,0 +1,962 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Big-O Warehouse Rush</title>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-dark: #0f1c30;
+      --panel-bg: rgba(16, 29, 50, 0.92);
+      --panel-light: rgba(248, 252, 255, 0.96);
+      --border-cyan: rgba(56, 189, 248, 0.55);
+      --cyan: #22d3ee;
+      --green: #22c55e;
+      --yellow: #facc15;
+      --orange: #fb923c;
+      --red: #f43f5e;
+      --violet: #a855f7;
+      --ink-dark: #0f172a;
+      --ink-muted: #475569;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #dce8f2;
+      font-family: 'VarelaRound', system-ui, sans-serif;
+      color: #f8fafc;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(10px + var(--safe-top)) calc(14px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(14px + var(--safe-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ===== TOP HUD ===== */
+    #hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      background: var(--panel-bg);
+      border: 2px solid rgba(148, 163, 184, 0.35);
+      border-radius: 14px;
+      padding: 6px 12px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.25);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hud-label {
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #94a3b8;
+      font-family: 'ChakraPetch', sans-serif;
+    }
+
+    .hud-value {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.1;
+    }
+
+    .hud-ep {
+      color: #fde047;
+    }
+
+    .hud-streak {
+      color: #38bdf8;
+    }
+
+    /* Live Big-O Latency Meter */
+    #latency-card {
+      flex: 1 1 280px;
+      max-width: 440px;
+      min-width: 210px;
+      background: var(--panel-bg);
+      border: 2px solid var(--border-cyan);
+      border-radius: 16px;
+      padding: 7px 14px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.3);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .latency-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .latency-title {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 13px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #e2e8f0;
+    }
+
+    .bigo-badge {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: #16a34a;
+      color: #ffffff;
+      transition: background 0.2s ease, transform 0.2s ease;
+    }
+
+    .latency-track {
+      width: 100%;
+      height: 13px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1.5px solid rgba(148, 163, 184, 0.35);
+      overflow: hidden;
+      position: relative;
+    }
+
+    #latency-fill {
+      height: 100%;
+      width: 12%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #22c55e, #4ade80);
+      transition: width 0.14s ease-out, background 0.25s ease;
+    }
+
+    .hud-icon-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 2px solid rgba(148, 163, 184, 0.4);
+      background: var(--panel-bg);
+      color: #f8fafc;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .hud-icon-btn:hover {
+      border-color: var(--cyan);
+      background: rgba(30, 50, 82, 0.96);
+    }
+
+    .hud-icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* ===== ALERT BANNER (Traffic Spike / Tutorial Hint) ===== */
+    #hud-mid-banners {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+      pointer-events: none;
+    }
+
+    #spike-banner {
+      background: linear-gradient(90deg, #e11d48, #f97316);
+      color: #ffffff;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      padding: 6px 18px;
+      border-radius: 999px;
+      border: 2px solid #fef08a;
+      box-shadow: 0 6px 18px rgba(225, 29, 72, 0.45);
+      animation: pulseBanner 0.7s ease-in-out infinite alternate;
+    }
+
+    @keyframes pulseBanner {
+      from { transform: scale(1); }
+      to { transform: scale(1.04); }
+    }
+
+    #tutorial-banner {
+      max-width: 620px;
+      background: rgba(255, 255, 255, 0.97);
+      color: var(--ink-dark);
+      border: 3px solid #0ea5e9;
+      border-radius: 16px;
+      padding: 10px 16px;
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.28);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 14px;
+      line-height: 1.35;
+      margin-top: auto;
+    }
+
+    .tut-badge {
+      flex-shrink: 0;
+      background: #0ea5e9;
+      color: #ffffff;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .bigo-badge {
+      white-space: nowrap;
+    }
+
+    /* ===== BOTTOM TOOL BELT ===== */
+    #hud-bottom {
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      width: 100%;
+    }
+
+    #tool-belt {
+      display: flex;
+      gap: 10px;
+      background: var(--panel-bg);
+      border: 2px solid rgba(148, 163, 184, 0.35);
+      border-radius: 18px;
+      padding: 7px 12px;
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.32);
+      backdrop-filter: blur(6px);
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .tool-btn {
+      position: relative;
+      min-width: 132px;
+      min-height: 48px;
+      padding: 6px 12px;
+      border-radius: 12px;
+      border: 2px solid rgba(56, 189, 248, 0.45);
+      background: rgba(30, 48, 76, 0.92);
+      color: #f8fafc;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      text-align: left;
+      transition: transform 0.1s ease, border-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .tool-btn:hover:not(:disabled) {
+      border-color: #38bdf8;
+      background: rgba(40, 68, 108, 0.96);
+    }
+
+    .tool-btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .tool-btn:disabled {
+      opacity: 0.46;
+      cursor: not-allowed;
+      border-color: rgba(148, 163, 184, 0.25);
+    }
+
+    .tool-btn.active-boost {
+      border-color: #fde047;
+      box-shadow: 0 0 14px rgba(250, 204, 21, 0.6);
+      background: rgba(74, 58, 22, 0.92);
+    }
+
+    .tool-btn.urgent-glow {
+      border-color: #fb7185;
+      box-shadow: 0 0 16px rgba(244, 63, 94, 0.75);
+      animation: pulseBanner 0.6s ease-in-out infinite alternate;
+    }
+
+    .tool-key {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: #7dd3fc;
+    }
+
+    .tool-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .tool-name {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+
+    .tool-charges {
+      font-size: 11px;
+      color: #cbd5e1;
+      white-space: nowrap;
+    }
+
+    /* ===== OVERLAYS & MODALS ===== */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(12, 24, 44, 0.58);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: calc(16px + var(--safe-top)) calc(16px + var(--safe-right)) calc(16px + var(--safe-bottom)) calc(16px + var(--safe-left));
+      z-index: 40;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 560px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: var(--panel-light);
+      color: var(--ink-dark);
+      border: 3px solid #0284c7;
+      border-radius: 22px;
+      padding: 22px 24px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.45);
+    }
+
+    .modal-card.wide {
+      max-width: 760px;
+    }
+
+    .title-card {
+      width: 100%;
+      max-width: 540px;
+      background: rgba(15, 28, 48, 0.92);
+      color: #f8fafc;
+      border: 3px solid #38bdf8;
+      border-radius: 24px;
+      padding: 26px 28px;
+      text-align: center;
+      box-shadow: 0 22px 55px rgba(10, 20, 38, 0.55);
+    }
+
+    .title-kicker {
+      display: inline-block;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      background: rgba(56, 189, 248, 0.18);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 999px;
+      padding: 4px 12px;
+      margin-bottom: 10px;
+    }
+
+    .title-heading {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: clamp(30px, 5vw, 44px);
+      line-height: 1.08;
+      margin: 0 0 10px 0;
+      background: linear-gradient(90deg, #38bdf8, #4ade80, #fde047);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .title-sub {
+      font-size: 15px;
+      line-height: 1.45;
+      color: #cbd5e1;
+      margin: 0 0 18px 0;
+    }
+
+    .title-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 14px;
+    }
+
+    .btn {
+      min-height: 46px;
+      padding: 10px 20px;
+      border-radius: 14px;
+      border: none;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      filter: brightness(1.07);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0ea5e9, #22c55e);
+      color: #ffffff;
+      box-shadow: 0 6px 18px rgba(14, 165, 233, 0.4);
+    }
+
+    .btn-secondary {
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 2px solid rgba(148, 163, 184, 0.45);
+    }
+
+    .btn-amber {
+      background: linear-gradient(135deg, #f59e0b, #f97316);
+      color: #ffffff;
+      box-shadow: 0 6px 16px rgba(245, 158, 11, 0.35);
+    }
+
+    .btn-light-secondary {
+      background: #e2e8f0;
+      color: #0f172a;
+      border: 2px solid #cbd5e1;
+    }
+
+    /* Guide Modal */
+    .modal-kicker {
+      display: inline-block;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #e0f2fe;
+      color: #0369a1;
+      margin-bottom: 8px;
+    }
+
+    .modal-title {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 24px;
+      margin: 0 0 10px 0;
+      color: #0f172a;
+    }
+
+    .modal-body {
+      font-size: 15px;
+      line-height: 1.5;
+      color: #334155;
+      margin: 0 0 14px 0;
+    }
+
+    .guide-example-box {
+      background: #f1f5f9;
+      border-left: 4px solid #0ea5e9;
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      font-size: 14px;
+      color: #1e293b;
+    }
+
+    .guide-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    /* Cheat Sheet Grid */
+    .cheat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      margin: 12px 0 16px 0;
+    }
+
+    .cheat-item {
+      background: #f8fafc;
+      border: 2px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .cheat-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .cheat-name {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .cheat-bigo {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      color: #ffffff;
+    }
+
+    .cheat-desc {
+      font-size: 13px;
+      color: #334155;
+      line-height: 1.38;
+    }
+
+    .cheat-ex {
+      font-size: 12px;
+      color: #0369a1;
+      font-weight: 600;
+    }
+
+    /* Shift Summary & Upgrade Shop */
+    .rank-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: #f1f5f9;
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+
+    .rank-medal {
+      width: 68px;
+      height: 68px;
+      border-radius: 18px;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 36px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: #ffffff;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.25);
+    }
+
+    .rank-S { background: linear-gradient(135deg, #f59e0b, #eab308); }
+    .rank-A { background: linear-gradient(135deg, #10b981, #22c55e); }
+    .rank-B { background: linear-gradient(135deg, #0ea5e9, #3b82f6); }
+    .rank-C { background: linear-gradient(135deg, #64748b, #475569); }
+
+    .rank-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      flex: 1;
+    }
+
+    .stat-box {
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 7px 10px;
+      border: 1px solid #cbd5e1;
+      text-align: center;
+    }
+
+    .stat-box .k {
+      font-size: 11px;
+      text-transform: uppercase;
+      color: #64748b;
+      font-family: 'ChakraPetch', sans-serif;
+    }
+
+    .stat-box .v {
+      font-size: 17px;
+      font-weight: 700;
+      color: #0f172a;
+      font-family: 'ChakraPetch', sans-serif;
+    }
+
+    .shop-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin: 10px 0 16px 0;
+    }
+
+    .shop-card {
+      background: #f8fafc;
+      border: 2px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .shop-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .shop-card-title {
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .shop-card-lvl {
+      font-size: 12px;
+      font-family: 'ChakraPetch', sans-serif;
+      color: #0284c7;
+      font-weight: 700;
+    }
+
+    .shop-card-desc {
+      font-size: 13px;
+      color: #475569;
+      line-height: 1.35;
+    }
+
+    /* Mobile / Narrow adjustments */
+    @media (max-width: 720px) {
+      #hud-top {
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      #latency-card {
+        order: 3;
+        flex: 1 1 100%;
+        max-width: 100%;
+        min-width: 0;
+        padding: 6px 12px;
+      }
+      .hud-pill {
+        padding: 4px 8px;
+      }
+      .hud-value {
+        font-size: 14px;
+      }
+      .hud-icon-btn {
+        min-width: 40px;
+        min-height: 40px;
+        padding: 0 9px;
+        font-size: 13px;
+      }
+      .tool-btn {
+        min-width: 104px;
+        padding: 6px 8px;
+        gap: 6px;
+      }
+      .tool-name {
+        font-size: 12px;
+      }
+      .rank-stats {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (pointer: coarse) {
+      .tool-key {
+        display: none;
+      }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <!-- TOP HUD -->
+    <div id="hud-top" class="hidden">
+      <div class="hud-group">
+        <div class="hud-pill">
+          <div>
+            <div class="hud-label" id="hud-shift-label">SHIFT 1</div>
+            <div class="hud-value" id="hud-progress">0 / 10</div>
+          </div>
+        </div>
+        <div class="hud-pill">
+          <div>
+            <div class="hud-label">EP</div>
+            <div class="hud-value hud-ep" id="hud-ep">0</div>
+          </div>
+          <div style="width:1px;height:26px;background:rgba(148,163,184,0.3);"></div>
+          <div>
+            <div class="hud-label">STREAK</div>
+            <div class="hud-value hud-streak" id="hud-streak">0x</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="latency-card">
+        <div class="latency-header">
+          <span class="latency-title">Big-O Latency</span>
+          <span class="bigo-badge" id="hud-bigo-badge">O(1) GREEN</span>
+        </div>
+        <div class="latency-track">
+          <div id="latency-fill"></div>
+        </div>
+      </div>
+
+      <div class="hud-group interactive">
+        <button class="hud-icon-btn" id="btn-cheatsheet" title="Data Structure Guide">? Guide</button>
+        <button class="hud-icon-btn" id="btn-mute" title="Toggle Sound">SFX</button>
+        <button class="hud-icon-btn" id="btn-pause" title="Pause">II</button>
+      </div>
+    </div>
+
+    <!-- MID BANNERS (Traffic Spike & Interactive Tutorial) -->
+    <div id="hud-mid-banners">
+      <div id="spike-banner" class="hidden">TRAFFIC SPIKE! HIGH WORKLOAD RUSH!</div>
+      <div id="tutorial-banner" class="hidden">
+        <span class="tut-badge" id="tut-step-badge">TUTORIAL</span>
+        <span id="tut-step-text">Drag the workload crate to its matching container!</span>
+      </div>
+    </div>
+
+    <!-- BOTTOM TOOL BELT -->
+    <div id="hud-bottom" class="hidden">
+      <div id="tool-belt" class="interactive">
+        <button class="tool-btn" id="tool-sweep" data-tool="sweep">
+          <span class="tool-key">1</span>
+          <span class="tool-meta">
+            <span class="tool-name">Memory Sweep</span>
+            <span class="tool-charges" id="tool-sweep-status">Charges: 2</span>
+          </span>
+        </button>
+        <button class="tool-btn" id="tool-overclock" data-tool="overclock">
+          <span class="tool-key">2</span>
+          <span class="tool-meta">
+            <span class="tool-name">Overclock</span>
+            <span class="tool-charges" id="tool-overclock-status">Charges: 1</span>
+          </span>
+        </button>
+        <button class="tool-btn" id="tool-drone" data-tool="drone">
+          <span class="tool-key">3</span>
+          <span class="tool-meta">
+            <span class="tool-name">Auto-Drone</span>
+            <span class="tool-charges" id="tool-drone-status">Charges: 1</span>
+          </span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TITLE OVERLAY -->
+  <div id="overlay-title" class="overlay-backdrop">
+    <div class="title-card">
+      <div class="title-kicker">Computer Science Warehouse Sim</div>
+      <h1 class="title-heading">Big-O Warehouse Rush</h1>
+      <p class="title-sub">
+        Route incoming software workloads to the fastest data container to keep system latency green!
+        Master Arrays, Linked Lists, Stacks, Queues, and Binary Search Trees.
+      </p>
+      <div class="title-actions">
+        <button class="btn btn-primary" id="btn-start-game">Start Shift 1</button>
+        <button class="btn btn-amber hidden" id="btn-start-endless">Endless Stress Test</button>
+        <button class="btn btn-secondary" id="btn-title-guide">Container Guide</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDUCATIONAL POP-UP GUIDE MODAL -->
+  <div id="overlay-guide" class="overlay-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-kicker" id="guide-kicker">New System Unlocked</div>
+      <h2 class="modal-title" id="guide-title">LIFO Stack</h2>
+      <p class="modal-body" id="guide-body"></p>
+      <div class="guide-example-box" id="guide-example"></div>
+      <div class="guide-footer">
+        <button class="btn btn-primary" id="btn-guide-ok">Got It!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHEAT SHEET / PAUSE MODAL -->
+  <div id="overlay-cheatsheet" class="overlay-backdrop hidden">
+    <div class="modal-card wide">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div>
+          <div class="modal-kicker">Architect Reference</div>
+          <h2 class="modal-title" style="margin-bottom:4px;">Data Structure Cheat-Sheet</h2>
+        </div>
+        <button class="btn btn-primary" id="btn-close-cheatsheet">Resume</button>
+      </div>
+      <div class="cheat-grid" id="cheat-grid"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-top:1px solid #cbd5e1;padding-top:12px;">
+        <span style="font-size:13px;color:#475569;" id="controls-help-text">
+          Drag crates to containers (or tap a crate, then tap a container). Keys 1 / 2 / 3 trigger tools.
+        </span>
+        <button class="btn btn-light-secondary" id="btn-restart-shift">Restart Shift</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SHIFT COMPLETE / UPGRADE SHOP MODAL -->
+  <div id="overlay-shop" class="overlay-backdrop hidden">
+    <div class="modal-card wide">
+      <div class="modal-kicker" id="shop-kicker">Shift Complete</div>
+      <h2 class="modal-title" id="shop-title">Shift 1 Review &amp; Upgrades</h2>
+
+      <div class="rank-row">
+        <div class="rank-medal rank-S" id="shop-rank-medal">S</div>
+        <div class="rank-stats">
+          <div class="stat-box">
+            <div class="k">Accuracy</div>
+            <div class="v" id="shop-stat-acc">100%</div>
+          </div>
+          <div class="stat-box">
+            <div class="k">Avg Latency</div>
+            <div class="v" id="shop-stat-lat">18%</div>
+          </div>
+          <div class="stat-box">
+            <div class="k">Available EP</div>
+            <div class="v" id="shop-stat-ep" style="color:#d97706;">150 EP</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="shop-grid" id="shop-grid"></div>
+
+      <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;">
+        <button class="btn btn-amber hidden" id="btn-shop-endless">Play Endless Stress Test</button>
+        <button class="btn btn-primary" id="btn-next-shift">Start Next Shift</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME OVER / LATENCY OVERLOAD MODAL -->
+  <div id="overlay-gameover" class="overlay-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-kicker" style="background:#ffe4e6;color:#be123c;">Latency Overload</div>
+      <h2 class="modal-title" id="gameover-title">System Bottleneck!</h2>
+      <p class="modal-body" id="gameover-body">
+        Latency reached 100%! Too many workloads waited on the belt or landed in slow O(n) containers.
+      </p>
+      <div class="guide-example-box" id="gameover-tip">
+        Tip: Check the plain-language clue on each crate, or open the ? Guide anytime to review which container is fastest!
+      </div>
+      <div class="guide-footer">
+        <button class="btn btn-light-secondary" id="btn-gameover-title">Main Menu</button>
+        <button class="btn btn-primary" id="btn-gameover-retry">Retry Shift</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

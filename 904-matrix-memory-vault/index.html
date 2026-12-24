@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Matrix Memory Vault — Live 2D RAM Simulator</title>
+  <link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Live 2D RAM Matrix Canvas Layer (always alive behind title too) -->
+    <div id="stage-wrap" class="stage-wrap">
+      <canvas id="ram-canvas" aria-label="2D RAM Memory Matrix"></canvas>
+    </div>
+
+    <!-- Top HUD Bar (shown during gameplay) -->
+    <header id="top-hud" class="top-hud hidden" aria-label="Status bar">
+      <div class="hud-brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-title">MATRIX MEMORY VAULT</span>
+        <span id="hud-mode-badge" class="mode-badge">TUTORIAL</span>
+      </div>
+      <div class="hud-stats">
+        <div class="stat-pill" title="Simulated RAM access time in nanoseconds">
+          <span class="stat-label">TIME</span>
+          <span id="stat-ns" class="stat-value">0 ns</span>
+        </div>
+        <div class="stat-pill" title="Total Read/Write pulses executed">
+          <span class="stat-label">OPS</span>
+          <span id="stat-ops" class="stat-value">0</span>
+        </div>
+        <div class="stat-pill" title="Precision score">
+          <span class="stat-label">SCORE</span>
+          <span id="stat-score" class="stat-value">0</span>
+        </div>
+      </div>
+      <div class="hud-actions">
+        <button id="btn-glossary" class="icon-btn" type="button" aria-label="Open Concept Glossary" title="Concept Glossary">
+          <span class="btn-icon">?</span>
+          <span class="btn-text">GUIDE</span>
+        </button>
+        <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle Audio" title="Mute / Unmute Audio">
+          <span id="mute-icon" class="btn-icon">SFX</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Hardware Control Console (side panel on desktop/landscape, bottom deck on portrait) -->
+    <aside id="console-panel" class="console-panel hidden" aria-label="Memory Chip Controls">
+      <!-- Interactive Step-by-Step Tutorial Wizard Card (docked cleanly in console during onboarding) -->
+      <section id="wizard-card" class="panel-card wizard-card hidden" role="status" aria-live="polite">
+        <div class="wizard-header">
+          <span id="wizard-step-badge" class="wizard-badge">STEP 1 OF 5</span>
+          <button id="btn-skip-tutorial" class="wizard-skip" type="button">SKIP TUTORIAL</button>
+        </div>
+        <h3 id="wizard-title" class="wizard-title"></h3>
+        <p id="wizard-body" class="wizard-body"></p>
+        <div id="wizard-tip" class="wizard-tip"></div>
+      </section>
+
+      <!-- Mission / Objective Card (shown after tutorial) -->
+      <section id="mission-card" class="panel-card mission-card">
+        <div class="card-header">
+          <span id="mission-tag" class="card-tag">MISSION 1 / 5</span>
+          <span id="mission-progress" class="card-badge">0%</span>
+        </div>
+        <h2 id="mission-title" class="mission-title">Booting Matrix...</h2>
+        <p id="mission-desc" class="mission-desc"></p>
+        <div id="mission-byte-preview" class="byte-preview hidden"></div>
+      </section>
+
+      <!-- Address & Signal Controls -->
+      <section class="panel-card controls-card">
+        <!-- Row & Column Selectors -->
+        <div id="ctrl-address" class="control-group address-group">
+          <div class="addr-row">
+            <span class="ctrl-label">ROW ADDR</span>
+            <div class="stepper">
+              <button id="btn-row-dec" class="step-btn" type="button" aria-label="Previous Row">−</button>
+              <span id="readout-row" class="addr-readout">R0 <small>000</small></span>
+              <button id="btn-row-inc" class="step-btn" type="button" aria-label="Next Row">+</button>
+            </div>
+          </div>
+          <div class="addr-row">
+            <span class="ctrl-label">COL ADDR</span>
+            <div class="stepper">
+              <button id="btn-col-dec" class="step-btn" type="button" aria-label="Previous Column">−</button>
+              <span id="readout-col" class="addr-readout">C0 <small>000</small></span>
+              <button id="btn-col-inc" class="step-btn" type="button" aria-label="Next Column">+</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Data In & Write-Enable Row -->
+        <div class="signal-grid">
+          <div id="ctrl-data-in" class="control-box">
+            <span class="ctrl-label">DATA IN</span>
+            <div class="bit-toggle" role="group" aria-label="Data Input Bit">
+              <button id="btn-bit-0" class="bit-btn active" type="button" data-bit="0">0</button>
+              <button id="btn-bit-1" class="bit-btn" type="button" data-bit="1">1</button>
+            </div>
+          </div>
+
+          <div id="ctrl-write-enable" class="control-box">
+            <span class="ctrl-label">WRITE-ENABLE</span>
+            <button id="btn-we-toggle" class="we-switch off" type="button" aria-pressed="false">
+              <span class="we-led" aria-hidden="true"></span>
+              <span id="we-label" class="we-text">OFF · READ</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Pulse Execute Button -->
+        <button id="btn-pulse" class="pulse-btn read-mode" type="button">
+          <span class="pulse-title">PULSE WIRE</span>
+          <span id="pulse-sub" class="pulse-sub">SAFE READ FROM CELL</span>
+        </button>
+
+        <!-- Data Bus Out Readout -->
+        <div id="ctrl-data-bus" class="data-bus-bar">
+          <span class="ctrl-label">DATA BUS OUT</span>
+          <div class="bus-readout-wrap">
+            <span id="bus-bit" class="bus-bit">—</span>
+            <span id="bus-status" class="bus-status">READY</span>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Title Screen Overlay (floats cleanly over live glowing RAM matrix) -->
+    <div id="title-overlay" class="overlay-backdrop">
+      <div class="title-panel">
+        <div class="title-chip-badge">64-BIT SRAM ARCHITECTURE LAB</div>
+        <h1 class="game-title">MATRIX<br><span>MEMORY VAULT</span></h1>
+        <p class="game-subtitle">
+          Discover how electricity remembers <strong>1s and 0s</strong> inside feedback-loop latches—addressed in nanoseconds across a live 2D memory grid.
+        </p>
+        <div class="title-cta-group">
+          <button id="btn-start" class="primary-cta" type="button">ENTER VAULT</button>
+          <button id="btn-start-lab" class="secondary-cta" type="button">FREE LAB</button>
+        </div>
+        <p id="title-hint" class="title-hint">Tap cells or use Arrow keys + Space to pulse wires</p>
+      </div>
+    </div>
+
+    <!-- Concept Explanation / Mission Complete Pop-up Modal -->
+    <div id="concept-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-card">
+        <div class="modal-kicker" id="modal-kicker">CONCEPT UNLOCKED</div>
+        <h2 class="modal-title" id="modal-title">Feedback-Loop Latch</h2>
+        <p class="modal-body" id="modal-body"></p>
+        <div class="modal-realworld" id="modal-realworld"></div>
+        <div class="modal-footer">
+          <button id="btn-modal-ok" class="primary-cta modal-cta" type="button">GOT IT</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Glossary Drawer Modal -->
+    <div id="glossary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="glossary-heading">
+      <div class="modal-card glossary-card">
+        <div class="modal-header-row">
+          <div>
+            <div class="modal-kicker">K–12 MEMORY ARCHITECT FIELD GUIDE</div>
+            <h2 class="modal-title" id="glossary-heading">How RAM Works</h2>
+          </div>
+          <button id="btn-glossary-close" class="close-btn" type="button" aria-label="Close Guide">✕</button>
+        </div>
+        <div id="glossary-list" class="glossary-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

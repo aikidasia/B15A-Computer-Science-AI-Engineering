@@ -1,0 +1,875 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>ALU Bit-Adder Forge</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #0b111a;
+      --panel-bg: rgba(14, 22, 34, 0.9);
+      --panel-border: rgba(56, 189, 248, 0.35);
+      --copper: #d98a4e;
+      --gold: #f5b942;
+      --cyan: #38bdf8;
+      --cyan-bright: #7dd3fc;
+      --amber: #f59e0b;
+      --emerald: #10b981;
+      --danger: #ef4444;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'ChakraPetch', system-ui, sans-serif;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Overlay shell */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    .pointer-auto {
+      pointer-events: auto;
+    }
+
+    /* Top HUD */
+    #top-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-left: 44px; /* clear host top-left menu on mobile/editor */
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(6px);
+    }
+
+    .hud-label {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .hud-val {
+      font-family: 'SpaceMono', monospace;
+      font-size: 15px;
+      color: var(--cyan-bright);
+      font-weight: 700;
+    }
+
+    .hud-val.amber { color: var(--gold); }
+    .hud-val.danger { color: var(--danger); }
+    .hud-val.emerald { color: var(--emerald); }
+
+    .stage-title-badge {
+      font-size: 15px;
+      letter-spacing: 0.04em;
+      color: var(--text-main);
+    }
+
+    .hud-btn {
+      pointer-events: auto;
+      background: rgba(20, 32, 48, 0.92);
+      border: 1px solid rgba(217, 138, 78, 0.55);
+      color: var(--text-main);
+      border-radius: 8px;
+      padding: 8px 12px;
+      min-height: 40px;
+      min-width: 40px;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 13px;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .hud-btn:hover, .hud-btn:focus-visible {
+      border-color: var(--cyan);
+      background: rgba(30, 48, 72, 0.96);
+      outline: none;
+    }
+
+    .hud-btn:active {
+      transform: scale(0.96);
+    }
+
+    .hud-btn.primary {
+      background: linear-gradient(135deg, #0284c7, #0ea5e9);
+      border-color: #7dd3fc;
+      color: #08121f;
+      font-weight: 700;
+    }
+
+    .hud-btn.warn {
+      background: linear-gradient(135deg, #b45309, #f59e0b);
+      border-color: #fde68a;
+      color: #0f172a;
+      font-weight: 700;
+      animation: pulseWarn 1.2s infinite;
+    }
+
+    @keyframes pulseWarn {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.65); }
+      50% { box-shadow: 0 0 18px 4px rgba(245, 158, 11, 0.85); }
+    }
+
+    /* Middle layout: Telemetry sidebar on right (desktop/landscape) */
+    #mid-area {
+      flex: 1;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      min-height: 0;
+      padding: 8px 0;
+    }
+
+    #telemetry-panel {
+      width: 236px;
+      max-height: 100%;
+      overflow-y: auto;
+      background: var(--panel-bg);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(8px);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+      padding-bottom: 6px;
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+      text-transform: uppercase;
+    }
+
+    .rocket-track {
+      position: relative;
+      height: 118px;
+      background: linear-gradient(180deg, #060b14 0%, #0d1b2a 60%, #1b2838 100%);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .rocket-stars {
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(1px 1px at 18% 22%, #e2e8f0, transparent),
+        radial-gradient(1.5px 1.5px at 78% 18%, #7dd3fc, transparent),
+        radial-gradient(1px 1px at 42% 38%, #fde68a, transparent),
+        radial-gradient(1px 1px at 85% 54%, #e2e8f0, transparent),
+        radial-gradient(1px 1px at 26% 64%, #7dd3fc, transparent);
+      opacity: 0.7;
+    }
+
+    .rocket-altitude-bar {
+      position: absolute;
+      left: 8px;
+      top: 8px;
+      bottom: 8px;
+      width: 4px;
+      background: rgba(148, 163, 184, 0.2);
+      border-radius: 2px;
+    }
+
+    .rocket-altitude-fill {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 100%;
+      background: linear-gradient(0deg, var(--amber), var(--cyan));
+      border-radius: 2px;
+      transition: height 0.5s ease;
+    }
+
+    #rocket-sprite-img {
+      position: relative;
+      height: 62px;
+      width: auto;
+      z-index: 2;
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+      filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.35));
+    }
+
+    .rocket-stage-tag {
+      position: absolute;
+      right: 8px;
+      top: 6px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      color: var(--cyan-bright);
+      background: rgba(11, 17, 26, 0.8);
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+
+    .telemetry-readout {
+      background: rgba(8, 14, 24, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .readout-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .readout-key { color: var(--text-muted); font-size: 11px; }
+    .readout-val { color: var(--text-main); font-weight: 700; }
+
+    .flags-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .flag-led {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(8, 14, 24, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 6px;
+      padding: 5px 7px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .flag-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #334155;
+      flex-shrink: 0;
+    }
+
+    .flag-led.active {
+      border-color: var(--cyan);
+      color: var(--text-main);
+    }
+    .flag-led.active .flag-dot {
+      background: var(--cyan);
+      box-shadow: 0 0 8px var(--cyan);
+    }
+    .flag-led.active.warn {
+      border-color: var(--danger);
+      color: #fecaca;
+    }
+    .flag-led.active.warn .flag-dot {
+      background: var(--danger);
+      box-shadow: 0 0 8px var(--danger);
+    }
+    .flag-led.active.amber {
+      border-color: var(--amber);
+      color: #fde68a;
+    }
+    .flag-led.active.amber .flag-dot {
+      background: var(--amber);
+      box-shadow: 0 0 8px var(--amber);
+    }
+
+    /* Bottom guided tooltip bar */
+    #bottom-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    #tooltip-banner {
+      background: rgba(12, 20, 32, 0.94);
+      border: 1px solid rgba(245, 185, 66, 0.55);
+      border-radius: 10px;
+      padding: 9px 16px;
+      max-width: 780px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.55);
+      font-size: 14px;
+      line-height: 1.35;
+    }
+
+    .tooltip-badge {
+      background: rgba(245, 185, 66, 0.16);
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 5px;
+      white-space: nowrap;
+      text-transform: uppercase;
+    }
+
+    #action-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Modals: Title, Educational Concept Dialogue, Glossary, Victory */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 10, 18, 0.72);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 30;
+      pointer-events: auto;
+    }
+
+    .modal-backdrop.hidden {
+      display: none !important;
+    }
+
+    .modal-card {
+      background: linear-gradient(160deg, rgba(16, 26, 40, 0.97), rgba(10, 16, 26, 0.98));
+      border: 1.5px solid rgba(56, 189, 248, 0.5);
+      border-radius: 14px;
+      max-width: 560px;
+      width: 100%;
+      max-height: 86dvh;
+      overflow-y: auto;
+      padding: 24px 26px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75), 0 0 32px rgba(56, 189, 248, 0.12);
+    }
+
+    .modal-eyebrow {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      color: var(--gold);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .modal-title {
+      font-size: 28px;
+      margin: 0 0 10px 0;
+      color: var(--text-main);
+      line-height: 1.15;
+    }
+
+    .modal-body {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 15px;
+      line-height: 1.55;
+      color: #cbd5e1;
+      margin: 0 0 16px 0;
+    }
+
+    .concept-box {
+      background: rgba(8, 14, 24, 0.85);
+      border: 1px solid rgba(217, 138, 78, 0.4);
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 12.5px;
+      color: var(--cyan-bright);
+      line-height: 1.55;
+    }
+
+    .concept-box strong {
+      color: var(--gold);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .big-cta {
+      pointer-events: auto;
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      border: 1.5px solid #bae6fd;
+      color: #06101c;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 12px 26px;
+      min-height: 48px;
+      border-radius: 10px;
+      cursor: pointer;
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.35);
+      transition: transform 0.12s ease, box-shadow 0.15s ease;
+    }
+
+    .big-cta:hover, .big-cta:focus-visible {
+      transform: translateY(-1px);
+      box-shadow: 0 0 32px rgba(56, 189, 248, 0.6);
+      outline: none;
+    }
+
+    .big-cta:active {
+      transform: scale(0.97);
+    }
+
+    /* Title screen specific */
+    #title-overlay {
+      background: radial-gradient(circle at center, rgba(11, 17, 26, 0.45), rgba(6, 10, 18, 0.82));
+    }
+
+    .title-card {
+      text-align: center;
+      max-width: 540px;
+    }
+
+    .title-logo {
+      font-size: clamp(30px, 5vw, 44px);
+      margin: 4px 0 10px;
+      background: linear-gradient(90deg, #7dd3fc, #f5b942);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: 0.04em;
+    }
+
+    .title-sub {
+      font-family: 'SpaceMono', monospace;
+      font-size: 13px;
+      color: #cbd5e1;
+      margin-bottom: 20px;
+      line-height: 1.5;
+    }
+
+    .title-features {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 22px;
+      text-align: left;
+    }
+
+    .title-feat {
+      background: rgba(15, 25, 40, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+
+    .title-feat b {
+      display: block;
+      color: var(--gold);
+      margin-bottom: 2px;
+      font-size: 12px;
+    }
+
+    .glossary-item {
+      border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+      padding: 10px 0;
+    }
+    .glossary-item:last-child { border-bottom: none; }
+    .glossary-term {
+      color: var(--cyan-bright);
+      font-size: 15px;
+      margin-bottom: 3px;
+    }
+    .glossary-def {
+      font-family: system-ui, sans-serif;
+      font-size: 13.5px;
+      color: #cbd5e1;
+      line-height: 1.45;
+    }
+
+    /* Toast notification for sparks / alerts */
+    #toast-banner {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(127, 29, 29, 0.94);
+      border: 1px solid #f87171;
+      color: #fee2e2;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+      z-index: 25;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      max-width: 90vw;
+      text-align: center;
+    }
+    #toast-banner.show { opacity: 1; }
+    #toast-banner.success {
+      background: rgba(6, 78, 59, 0.95);
+      border-color: #34d399;
+      color: #ecfdf5;
+    }
+    #toast-banner.warn {
+      background: rgba(120, 53, 15, 0.95);
+      border-color: #fbbf24;
+      color: #fef3c7;
+    }
+
+    /* Responsive adjustments for narrow / portrait viewports */
+    @media (max-width: 900px) {
+      #telemetry-panel {
+        width: 196px;
+        padding: 9px;
+        gap: 7px;
+      }
+      .rocket-track { height: 84px; }
+      #rocket-sprite-img { height: 48px; }
+    }
+
+    @media (max-width: 640px) {
+      #mid-area {
+        align-items: flex-start;
+        justify-content: center;
+        padding: 4px 0;
+      }
+      #telemetry-panel {
+        width: 100%;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 10px;
+        gap: 8px;
+      }
+      .panel-header { display: none; }
+      .rocket-track {
+        width: 78px;
+        height: 62px;
+        flex-shrink: 0;
+      }
+      #rocket-sprite-img { height: 42px; }
+      .rocket-stage-tag { display: none; }
+      .telemetry-readout {
+        flex: 1;
+        min-width: 140px;
+        padding: 5px 8px;
+        font-size: 11px;
+      }
+      .flags-grid {
+        width: 100%;
+        grid-template-columns: repeat(4, 1fr);
+      }
+      .flag-led {
+        padding: 4px 5px;
+        font-size: 10px;
+      }
+      .title-features {
+        grid-template-columns: 1fr;
+      }
+      #tooltip-banner {
+        font-size: 13px;
+        padding: 8px 12px;
+      }
+    }
+    #ui-layer.hidden {
+      display: none !important;
+    }
+
+    @media (max-height: 460px) {
+      .modal-backdrop {
+        padding: 8px 14px;
+      }
+      .modal-card {
+        padding: 14px 18px;
+        max-height: 94dvh;
+      }
+      .modal-title {
+        font-size: 20px;
+        margin-bottom: 6px;
+      }
+      .title-logo {
+        font-size: 26px;
+        margin: 2px 0 6px;
+      }
+      .title-sub {
+        font-size: 11.5px;
+        margin-bottom: 10px;
+        line-height: 1.35;
+      }
+      .title-features {
+        gap: 6px;
+        margin-bottom: 10px;
+      }
+      .title-feat {
+        padding: 6px 8px;
+        font-size: 11px;
+      }
+      .modal-body {
+        font-size: 13px;
+        margin-bottom: 10px;
+      }
+      .concept-box {
+        padding: 8px 10px;
+        margin-bottom: 10px;
+        font-size: 11.5px;
+      }
+      .big-cta {
+        font-size: 15px;
+        padding: 9px 22px;
+        min-height: 42px;
+      }
+      .rocket-track {
+        height: 54px;
+        min-height: 54px;
+      }
+      #rocket-sprite-img {
+        height: 42px;
+      }
+      .telemetry-readout {
+        padding: 5px 8px;
+        font-size: 11px;
+        line-height: 1.35;
+      }
+      .flag-led {
+        padding: 3px 5px;
+        font-size: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="toast-banner" role="status" aria-live="polite"></div>
+
+  <div id="ui-layer" class="hidden">
+    <!-- Top HUD -->
+    <div id="top-hud">
+      <div class="hud-group">
+        <div class="hud-pill">
+          <span class="hud-label">STAGE</span>
+          <span id="hud-stage" class="hud-val">1/6</span>
+          <span id="hud-stage-name" class="stage-title-badge">Half-Adder Lab</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">SCORE</span>
+          <span id="hud-score" class="hud-val amber">0</span>
+        </div>
+        <div id="timer-pill" class="hud-pill" style="display: none;">
+          <span class="hud-label">TIMER</span>
+          <span id="hud-timer" class="hud-val emerald">90s</span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <button id="btn-glossary" class="hud-btn" type="button" title="Circuit Glossary">? Terms</button>
+        <button id="btn-reset" class="hud-btn" type="button" title="Reset Board Wires">Reset</button>
+        <button id="btn-mute" class="hud-btn" type="button" title="Toggle Sound">SFX On</button>
+      </div>
+    </div>
+
+    <!-- Right Telemetry Panel -->
+    <div id="mid-area">
+      <aside id="telemetry-panel" class="pointer-auto" aria-label="Rocket Telemetry">
+        <div class="panel-header">
+          <span>Rocket Telemetry</span>
+          <span id="telemetry-orbit-pct">0%</span>
+        </div>
+        <div class="rocket-track">
+          <div class="rocket-stars"></div>
+          <div class="rocket-altitude-bar">
+            <div id="rocket-alt-fill" class="rocket-altitude-fill" style="height: 8%;"></div>
+          </div>
+          <span id="rocket-stage-tag" class="rocket-stage-tag">PAD CHECK</span>
+          <img id="rocket-sprite-img" src="assets/sprites/rocket_craft.png" alt="Orbital Rocket">
+        </div>
+        <div class="telemetry-readout">
+          <div class="readout-row">
+            <span class="readout-key">GOAL</span>
+            <span id="tel-goal" class="readout-val" style="color: var(--gold);">Wire Half-Adder</span>
+          </div>
+          <div class="readout-row">
+            <span class="readout-key">INPUT A</span>
+            <span id="tel-a" class="readout-val">0</span>
+          </div>
+          <div class="readout-row">
+            <span class="readout-key">INPUT B</span>
+            <span id="tel-b" class="readout-val">0</span>
+          </div>
+          <div class="readout-row">
+            <span class="readout-key">ALU OUT</span>
+            <span id="tel-out" class="readout-val" style="color: var(--cyan-bright);">0</span>
+          </div>
+        </div>
+        <div class="flags-grid">
+          <div id="flag-z" class="flag-led"><span class="flag-dot"></span><span>Z Zero</span></div>
+          <div id="flag-n" class="flag-led"><span class="flag-dot"></span><span>N Neg</span></div>
+          <div id="flag-c" class="flag-led"><span class="flag-dot"></span><span>C Carry</span></div>
+          <div id="flag-v" class="flag-led"><span class="flag-dot"></span><span>V Ovf</span></div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Bottom Guided Tooltip & Contextual Actions -->
+    <div id="bottom-bar">
+      <div id="tooltip-banner">
+        <span id="tooltip-step" class="tooltip-badge">GUIDE</span>
+        <span id="tooltip-text">Drag a wire from a glowing copper pin to its matching target pin.</span>
+      </div>
+      <div id="action-controls">
+        <button id="btn-catch-ovf" class="hud-btn warn" type="button" style="display: none;">CATCH OVERFLOW!</button>
+        <button id="btn-submit-calc" class="hud-btn primary" type="button" style="display: none;">TRANSMIT TELEMETRY</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Overlay -->
+  <div id="title-overlay" class="modal-backdrop">
+    <div class="modal-card title-card">
+      <div class="modal-eyebrow">Digital Architecture Lab • K–12 Circuit Forge</div>
+      <h1 class="title-logo">ALU BIT-ADDER FORGE</h1>
+      <p class="title-sub">
+        Wire raw XOR, AND, and OR logic gates into a live 8-bit Arithmetic Logic Unit,
+        master binary &amp; two's-complement math, and guide an orbital rocket safely into space.
+      </p>
+      <div class="title-features">
+        <div class="title-feat"><b>1. Wire Gates</b>Drag copper traces between pins &amp; carry lines.</div>
+        <div class="title-feat"><b>2. Live Pulses</b>Flip 0/1 switches &amp; watch carry bits ripple.</div>
+        <div class="title-feat"><b>3. Rocket ALU</b>Catch 8-bit overflow bugs &amp; reroute backup power.</div>
+      </div>
+      <div id="title-save-note" class="modal-eyebrow" style="margin-bottom: 14px; color: var(--cyan-bright); display: none;"></div>
+      <button id="btn-start" class="big-cta" type="button">START FORGE</button>
+    </div>
+  </div>
+
+  <!-- Educational Concept Dialogue -->
+  <div id="concept-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div id="concept-eyebrow" class="modal-eyebrow">NEW CONCEPT UNLOCKED</div>
+      <h2 id="concept-title" class="modal-title">What is a Half-Adder?</h2>
+      <p id="concept-body" class="modal-body"></p>
+      <div id="concept-box" class="concept-box"></div>
+      <div class="modal-actions">
+        <button id="btn-concept-ok" class="big-cta" type="button">GOT IT — WIRE IT UP</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Glossary Modal -->
+  <div id="glossary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-eyebrow">Engineering Reference</div>
+      <h2 class="modal-title">ALU Circuit Glossary</h2>
+      <div id="glossary-list"></div>
+      <div class="modal-actions" style="margin-top: 16px;">
+        <button id="btn-glossary-close" class="big-cta" type="button">BACK TO BOARD</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory / Stage Complete Modal -->
+  <div id="victory-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card title-card">
+      <div id="victory-eyebrow" class="modal-eyebrow">TELEMETRY VERIFIED</div>
+      <h2 id="victory-title" class="modal-title">ORBIT ACHIEVED!</h2>
+      <p id="victory-body" class="modal-body"></p>
+      <div id="victory-stats" class="concept-box"></div>
+      <div class="modal-actions" style="justify-content: center;">
+        <button id="btn-victory-next" class="big-cta" type="button">PLAY AGAIN</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

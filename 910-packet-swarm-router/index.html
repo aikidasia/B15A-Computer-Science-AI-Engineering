@@ -1,0 +1,831 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Packet Swarm Router</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #060e1f;
+      --panel-bg: rgba(8, 20, 42, 0.9);
+      --panel-solid: #0a1730;
+      --border-cyan: rgba(34, 211, 238, 0.42);
+      --cyan: #22d3ee;
+      --teal: #14b8a6;
+      --emerald: #34d399;
+      --amber: #f59e0b;
+      --red: #f43f5e;
+      --text-main: #e6f4ff;
+      --text-dim: #94b8d8;
+      --font-ui: 'Chakra Petch', system-ui, sans-serif;
+      --font-mono: 'Space Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+    }
+
+    #game-root {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+    }
+
+    #game-root canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Overlay container */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Buttons */
+    .btn {
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.04em;
+      padding: 10px 18px;
+      min-height: 44px;
+      min-width: 44px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border-cyan);
+      background: linear-gradient(180deg, rgba(16, 44, 82, 0.95), rgba(8, 24, 48, 0.96));
+      color: var(--text-main);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    }
+    .btn:hover {
+      border-color: var(--cyan);
+      box-shadow: 0 0 16px rgba(34, 211, 238, 0.35);
+    }
+    .btn:active {
+      transform: scale(0.96);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #0ea5e9, #14b8a6);
+      border-color: #7dd3fc;
+      color: #031222;
+      box-shadow: 0 0 22px rgba(34, 211, 238, 0.42);
+    }
+    .btn-primary:hover {
+      box-shadow: 0 0 28px rgba(34, 211, 238, 0.65);
+    }
+    .btn-amber {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      border-color: #fde68a;
+      color: #1a0d02;
+    }
+    .btn-ghost {
+      background: rgba(8, 20, 42, 0.72);
+      border-color: rgba(148, 184, 216, 0.35);
+      color: var(--text-dim);
+    }
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 13px;
+      min-height: 36px;
+    }
+
+    /* Title Screen */
+    #title-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 45%, rgba(6, 18, 38, 0.45), rgba(4, 10, 24, 0.84));
+      pointer-events: auto;
+    }
+
+    .title-card {
+      max-width: 560px;
+      width: 100%;
+      background: rgba(7, 18, 38, 0.9);
+      border: 1.5px solid rgba(34, 211, 238, 0.52);
+      border-radius: 18px;
+      padding: 28px 26px 24px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7), 0 0 40px rgba(34, 211, 238, 0.16);
+      backdrop-filter: blur(8px);
+    }
+
+    .title-kicker {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      color: var(--cyan);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .title-heading {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 5vw, 44px);
+      line-height: 1.08;
+      font-weight: 700;
+      color: #ffffff;
+      text-shadow: 0 0 24px rgba(34, 211, 238, 0.55);
+    }
+
+    .title-sub {
+      margin: 0 auto 20px;
+      font-size: 15px;
+      line-height: 1.48;
+      color: var(--text-dim);
+      max-width: 440px;
+    }
+
+    .title-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 18px;
+    }
+
+    .level-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-top: 8px;
+    }
+
+    .level-pill {
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 13px;
+      min-height: 40px;
+      border-radius: 999px;
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      background: rgba(12, 30, 58, 0.88);
+      color: var(--text-main);
+      cursor: pointer;
+    }
+    .level-pill.selected {
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.22);
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.35);
+    }
+    .level-pill.locked {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Top HUD */
+    #hud-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-left: 44px; /* clear host top-left button on mobile */
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .hud-pill {
+      background: var(--panel-bg);
+      border: 1px solid var(--border-cyan);
+      border-radius: 10px;
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(6px);
+    }
+
+    .hud-label {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+    }
+
+    .hud-val {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .hud-val.cyan { color: var(--cyan); }
+    .hud-val.emerald { color: var(--emerald); }
+    .hud-val.amber { color: var(--amber); }
+
+    /* Objective / Alert Banner */
+    #status-banner {
+      align-self: center;
+      margin-top: 6px;
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: rgba(7, 22, 46, 0.92);
+      border: 1px solid rgba(34, 211, 238, 0.5);
+      font-size: 14px;
+      font-weight: 700;
+      color: #e0f7ff;
+      text-align: center;
+      max-width: 92vw;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+    }
+    #status-banner.alert {
+      border-color: var(--red);
+      background: rgba(65, 10, 26, 0.94);
+      color: #ffe4e6;
+      box-shadow: 0 0 22px rgba(244, 63, 94, 0.45);
+    }
+
+    /* Bottom Dock */
+    #hud-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .dock-panel {
+      background: var(--panel-bg);
+      border: 1.5px solid var(--border-cyan);
+      border-radius: 14px;
+      padding: 10px 14px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+    }
+
+    /* Photo Reassembly Panel */
+    #photo-panel {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    #photo-grid {
+      display: grid;
+      gap: 3px;
+      background: #040b18;
+      padding: 4px;
+      border-radius: 8px;
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      width: 96px;
+      height: 96px;
+      flex-shrink: 0;
+    }
+
+    .photo-tile {
+      position: relative;
+      border-radius: 4px;
+      background-color: #0d1c36;
+      border: 1px solid rgba(148, 184, 216, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-dim);
+      overflow: hidden;
+      background-repeat: no-repeat;
+    }
+    .photo-tile.in-flight {
+      border-color: var(--amber);
+      color: var(--amber);
+      background-color: rgba(245, 158, 11, 0.18);
+    }
+    .photo-tile.dropped {
+      border-color: var(--red);
+      color: #fecdd3;
+      background-color: rgba(244, 63, 94, 0.28);
+    }
+    .photo-tile.buffered {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background-color: rgba(34, 211, 238, 0.24);
+    }
+    .photo-tile.acked {
+      border-color: var(--emerald);
+      color: transparent;
+      box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.6);
+    }
+
+    .photo-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 140px;
+    }
+    .photo-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .photo-sub {
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+
+    /* TCP Controls Panel */
+    #tcp-panel {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .tcp-slider-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 170px;
+    }
+
+    .tcp-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .tcp-controls-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tcp-step-btn {
+      width: 36px;
+      height: 36px;
+      min-width: 36px;
+      min-height: 36px;
+      padding: 0;
+      font-size: 18px;
+      border-radius: 8px;
+    }
+
+    #tcp-window-slider {
+      flex: 1;
+      accent-color: var(--cyan);
+      height: 6px;
+      cursor: pointer;
+    }
+
+    .congestion-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(52, 211, 153, 0.2);
+      color: var(--emerald);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+    }
+    .congestion-badge.busy {
+      background: rgba(245, 158, 11, 0.22);
+      color: var(--amber);
+      border-color: rgba(245, 158, 11, 0.55);
+    }
+    .congestion-badge.high {
+      background: rgba(244, 63, 94, 0.25);
+      color: #fda4af;
+      border-color: rgba(244, 63, 94, 0.6);
+    }
+
+    /* Modals (DNS, Concept / Tutorial, Level Complete) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(3, 9, 22, 0.72);
+      backdrop-filter: blur(5px);
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 520px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: var(--panel-solid);
+      border: 1.5px solid rgba(34, 211, 238, 0.55);
+      border-radius: 16px;
+      padding: 22px 22px 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75), 0 0 32px rgba(34, 211, 238, 0.18);
+    }
+
+    .modal-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 6px;
+    }
+
+    .modal-title {
+      margin: 0 0 10px;
+      font-size: 24px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .modal-body {
+      font-size: 15px;
+      line-height: 1.52;
+      color: var(--text-main);
+      margin: 0 0 16px;
+    }
+
+    .concept-box {
+      background: rgba(14, 38, 74, 0.75);
+      border-left: 3px solid var(--cyan);
+      border-radius: 8px;
+      padding: 10px 13px;
+      margin-bottom: 16px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: #cce8ff;
+    }
+
+    .modal-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    /* DNS Puzzle Grid */
+    .dns-query-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(6, 16, 34, 0.9);
+      border: 1px solid rgba(34, 211, 238, 0.45);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+    .dns-domain {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      color: var(--amber);
+      font-weight: 700;
+    }
+    .dns-hint {
+      font-size: 13px;
+      color: var(--text-dim);
+      margin-bottom: 12px;
+    }
+    .dns-options {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .dns-option {
+      text-align: left;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(148, 184, 216, 0.35);
+      background: rgba(14, 34, 66, 0.85);
+      color: var(--text-main);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-height: 64px;
+      transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    }
+    .dns-option:hover {
+      border-color: var(--cyan);
+      background: rgba(20, 50, 92, 0.92);
+    }
+    .dns-option:active { transform: scale(0.98); }
+    .dns-option.wrong {
+      border-color: var(--red);
+      background: rgba(88, 14, 34, 0.85);
+    }
+    .dns-option.correct {
+      border-color: var(--emerald);
+      background: rgba(12, 68, 56, 0.9);
+    }
+    .dns-opt-ip {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+    .dns-opt-record {
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+    #dns-feedback {
+      min-height: 20px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--amber);
+    }
+
+    /* Victory Photo Preview */
+    .win-photo-wrap {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .win-photo-img {
+      width: 136px;
+      height: 136px;
+      border-radius: 12px;
+      border: 2px solid var(--emerald);
+      object-fit: cover;
+      box-shadow: 0 0 24px rgba(52, 211, 153, 0.38);
+    }
+    .win-stats {
+      flex: 1;
+      min-width: 180px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 14px;
+    }
+
+    /* Responsive adjustments for narrow & mobile viewports */
+    @media (max-width: 760px) {
+      #hud-top {
+        padding-left: 48px;
+        gap: 6px;
+      }
+      .hud-pill {
+        padding: 4px 8px;
+      }
+      .hud-val {
+        font-size: 13px;
+      }
+      #hud-bottom {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+      }
+      .dock-panel {
+        padding: 8px 10px;
+      }
+      #photo-grid {
+        width: 74px;
+        height: 74px;
+      }
+      .dns-options {
+        grid-template-columns: 1fr;
+      }
+      #status-banner {
+        font-size: 13px;
+        padding: 5px 12px;
+      }
+    }
+
+    @media (max-height: 460px) {
+      #hud-bottom {
+        flex-direction: row;
+        align-items: flex-end;
+      }
+      #photo-grid {
+        width: 68px;
+        height: 68px;
+      }
+      .photo-sub {
+        display: none;
+      }
+      .dock-panel {
+        padding: 6px 10px;
+      }
+      .title-card {
+        padding: 16px 18px;
+      }
+      .title-sub {
+        margin-bottom: 12px;
+        font-size: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-root"></div>
+
+  <!-- Title Overlay -->
+  <div id="title-screen">
+    <div class="title-card">
+      <div class="title-kicker">GLOBAL INTERNET ENGINEERING SIM</div>
+      <h1 class="title-heading">PACKET SWARM ROUTER</h1>
+      <p class="title-sub">
+        Slice photos into numbered IP packets, resolve domain names via DNS, reroute around cut undersea cables, and tune TCP windows to beat congestion!
+      </p>
+      <div class="title-actions">
+        <button id="btn-start-play" class="btn btn-primary" type="button">START MISSION</button>
+        <button id="btn-title-mute" class="btn btn-ghost" type="button" aria-label="Toggle Sound">SOUND: ON</button>
+      </div>
+      <div class="hud-label" style="margin-bottom: 6px;">SELECT MISSION</div>
+      <div id="title-level-pills" class="level-pills"></div>
+    </div>
+  </div>
+
+  <!-- In-Game HUD -->
+  <div id="ui-layer" class="hidden">
+    <div>
+      <div id="hud-top">
+        <div class="hud-group">
+          <div class="hud-pill">
+            <span class="hud-label">MISSION</span>
+            <span id="hud-level" class="hud-val cyan">1/3</span>
+          </div>
+          <div class="hud-pill">
+            <span class="hud-label">DNS</span>
+            <span id="hud-dns" class="hud-val amber">UNRESOLVED</span>
+          </div>
+          <div class="hud-pill">
+            <span class="hud-label">ACKED</span>
+            <span id="hud-acked" class="hud-val emerald">0/6</span>
+          </div>
+          <div class="hud-pill">
+            <span class="hud-label">SCORE</span>
+            <span id="hud-score" class="hud-val">0</span>
+          </div>
+        </div>
+        <div class="hud-group interactive">
+          <button id="btn-glossary" class="btn btn-ghost btn-sm" type="button">GUIDE</button>
+          <button id="btn-hud-mute" class="btn btn-ghost btn-sm" type="button">MUTE</button>
+          <button id="btn-menu" class="btn btn-ghost btn-sm" type="button">MENU</button>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:center;">
+        <div id="status-banner" class="hidden">Tap fiber links to steer your packet route.</div>
+      </div>
+    </div>
+
+    <div id="hud-bottom">
+      <!-- Photo Reassembly Buffer -->
+      <div id="photo-panel" class="dock-panel interactive">
+        <div id="photo-grid" aria-label="Photo reassembly grid"></div>
+        <div class="photo-meta">
+          <div id="photo-title" class="photo-title">Coral Reef Feed</div>
+          <div id="photo-sub" class="photo-sub">Waiting for DNS lookup...</div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:2px;">
+            <button id="btn-resend" class="btn btn-amber btn-sm hidden" type="button">RESEND DROPPED</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TCP Window & Launch Controls -->
+      <div id="tcp-panel" class="dock-panel interactive">
+        <div class="tcp-slider-wrap">
+          <div class="tcp-header">
+            <span>TCP WINDOW: <span id="tcp-window-val" class="hud-val cyan">3</span></span>
+            <span id="congestion-badge" class="congestion-badge">CLEAR</span>
+          </div>
+          <div class="tcp-controls-row">
+            <button id="btn-win-dec" class="btn tcp-step-btn" type="button" aria-label="Decrease TCP Window">-</button>
+            <input id="tcp-window-slider" type="range" min="1" max="8" value="3" aria-label="TCP Window Size">
+            <button id="btn-win-inc" class="btn tcp-step-btn" type="button" aria-label="Increase TCP Window">+</button>
+          </div>
+        </div>
+        <button id="btn-launch-swarm" class="btn btn-primary" type="button">RESOLVE DNS</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DNS Lookup Puzzle Modal -->
+  <div id="dns-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-tag">DNS PHONEBOOK LOOKUP</div>
+      <h2 class="modal-title">Resolve Domain to IP Address</h2>
+      <p class="modal-body">
+        Routers only understand numeric <strong>IP addresses</strong>, not human names. Match the target domain below to its matching DNS record!
+      </p>
+      <div class="dns-query-box">
+        <div>
+          <div class="hud-label">TARGET DOMAIN</div>
+          <div id="dns-target-domain" class="dns-domain">ocean-cam.org</div>
+        </div>
+        <div class="hud-label" style="text-align:right;">FIND MATCHING<br>A-RECORD IP</div>
+      </div>
+      <div id="dns-hint-text" class="dns-hint"></div>
+      <div id="dns-options-grid" class="dns-options"></div>
+      <div id="dns-feedback"></div>
+    </div>
+  </div>
+
+  <!-- Educational Concept / Onboarding Modal -->
+  <div id="concept-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div id="concept-tag" class="modal-tag">INTERNET BASICS</div>
+      <h2 id="concept-title" class="modal-title">Welcome, Routing Engineer!</h2>
+      <p id="concept-body" class="modal-body"></p>
+      <div id="concept-takeaway" class="concept-box"></div>
+      <div class="modal-footer">
+        <button id="btn-concept-skip" class="btn btn-ghost hidden" type="button">SKIP TUTORIAL</button>
+        <button id="btn-concept-next" class="btn btn-primary" type="button">GOT IT!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mission Complete Modal -->
+  <div id="win-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div id="win-tag" class="modal-tag">TRANSFER COMPLETE • ALL TCP ACKS RECEIVED</div>
+      <h2 id="win-title" class="modal-title">Photo Reassembled!</h2>
+      <div class="win-photo-wrap">
+        <img id="win-photo-img" class="win-photo-img" src="assets/photos/coral_reef.png" alt="Reassembled Photo">
+        <div class="win-stats">
+          <div>Packets Reassembled: <strong id="win-packets" class="hud-val emerald">6/6</strong></div>
+          <div>Packets Retransmitted: <strong id="win-drops" class="hud-val amber">0</strong></div>
+          <div>Mission Score: <strong id="win-score" class="hud-val cyan">1000</strong></div>
+          <div id="win-stars" style="color:#f59e0b; font-size:18px; letter-spacing:2px;">★★★</div>
+        </div>
+      </div>
+      <div id="win-takeaway" class="concept-box"></div>
+      <div class="modal-footer">
+        <button id="btn-win-replay" class="btn btn-ghost" type="button">REPLAY</button>
+        <button id="btn-win-next" class="btn btn-primary" type="button">NEXT MISSION</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

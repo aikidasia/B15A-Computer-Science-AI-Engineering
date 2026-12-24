@@ -1,0 +1,217 @@
+import { ConceptCard, ConceptId, LevelConfig } from './types';
+
+export const CONCEPT_CARDS: Record<ConceptId, ConceptCard> = {
+  welcome: {
+    id: 'welcome',
+    tag: 'STEP 1 OF 3 • PACKET SLICING',
+    title: 'How the Internet Sends a Photo',
+    body:
+      'Instead of sending a whole photo in one giant piece, your computer slices it into small numbered IP packets (#1, #2, #3...). Each packet travels across global routers and gets stitched back together at the destination!',
+    takeaway:
+      'Plain-English Tip: Think of packets like numbered postcards from one big puzzle. Even if they take different roads or arrive out of order, the receiver puts them back in order!',
+    nextLabel: 'NEXT: DNS LOOKUP',
+  },
+  dns: {
+    id: 'dns',
+    tag: 'STEP 2 OF 3 • DOMAIN NAME SYSTEM',
+    title: 'DNS: The Internet’s Phonebook',
+    body:
+      'Humans remember names like ocean-cam.org, but internet routers only read numeric IP addresses like 198.51.100.42. Before sending packets, your device asks a DNS server to translate the name into an IP address.',
+    takeaway:
+      'Real-World Link: Every time you open a website, DNS looks up its IP address in milliseconds so your packets know where to go.',
+    nextLabel: 'NEXT: STEER & SEND',
+  },
+  routing: {
+    id: 'routing',
+    tag: 'STEP 3 OF 3 • MESH ROUTING',
+    title: 'Steer Packets Across Routers',
+    body:
+      'Tap or click any glowing fiber-optic cable (or router) to switch your preferred route. Packets hop router-to-router and automatically shift to backup paths if a cable gets crowded or breaks!',
+    takeaway:
+      'Your Goal: Resolve the DNS name, keep links green/cyan, and watch every photo tile light up as TCP acknowledgments (ACKs) return!',
+    nextLabel: 'START MISSION 1',
+  },
+  cable_cut: {
+    id: 'cable_cut',
+    tag: 'NETWORK ALERT • BGP REROUTING',
+    title: 'Undersea Cable Cut!',
+    body:
+      'A ship anchor just severed a major undersea fiber-optic cable! Real internet routers use BGP (Border Gateway Protocol) to announce outages and automatically steer traffic around broken links.',
+    takeaway:
+      'What To Do: Tap alternate healthy cables (like Reykjavik or Madrid) to brighten a clean detour path. Dropped packets will retry after a brief TCP timeout!',
+    nextLabel: 'REROUTE TRAFFIC',
+  },
+  tcp_window: {
+    id: 'tcp_window',
+    tag: 'CONGESTION CONTROL • TCP WINDOW',
+    title: 'Prevent Congestion Collapse',
+    body:
+      'The TCP Window sets how many packets can fly through the internet at once. Sending too many packets into a narrow cable causes traffic jams (red links) and dropped packets!',
+    takeaway:
+      'Pro Strategy: Lower the TCP Window (2–4) when links turn amber/red, or activate multiple parallel routes to spread the swarm safely.',
+    nextLabel: 'BEGIN RELAY',
+  },
+};
+
+export const LEVELS: LevelConfig[] = [
+  {
+    id: 1,
+    code: 'MISSION 01',
+    title: 'Coral Reef Live Feed',
+    shortName: '1. Reef Feed',
+    domain: 'ocean-cam.org',
+    ip: '198.51.100.42',
+    dnsHint: 'Clue: Look for the .org Marine Observatory record matching ocean-cam.org.',
+    dnsOptions: [
+      { ip: '198.51.100.42', domain: 'ocean-cam.org', org: 'Pacific Marine Reef Cam (.org)', isCorrect: true },
+      { ip: '198.51.100.19', domain: 'ocean-maps.net', org: 'Nautical Chart Network (.net)', isCorrect: false },
+      { ip: '203.0.113.77', domain: 'coral-shop.com', org: 'Souvenir Storefront (.com)', isCorrect: false },
+      { ip: '192.0.2.64', domain: 'weather-buoy.gov', org: 'Coast Weather Sensor (.gov)', isCorrect: false },
+    ],
+    photoKey: 'photo_reef',
+    photoPath: 'assets/photos/coral_reef.png',
+    photoTitle: 'Coral Reef Cam (6 Packets)',
+    gridCols: 3,
+    gridRows: 2,
+    packetCount: 6,
+    defaultTcpWindow: 3,
+    backgroundTrafficRate: 0.15,
+    nodes: [
+      { id: 'sf', label: 'San Francisco', role: 'source', nx: 0.12, ny: 0.44 },
+      { id: 'chi', label: 'Chicago', role: 'router', nx: 0.30, ny: 0.32 },
+      { id: 'mia', label: 'Miami', role: 'router', nx: 0.33, ny: 0.60 },
+      { id: 'rek', label: 'Reykjavik', role: 'router', nx: 0.56, ny: 0.24 },
+      { id: 'lon', label: 'London', role: 'router', nx: 0.64, ny: 0.48 },
+      { id: 'lis', label: 'Lisbon Lab', role: 'dest', nx: 0.85, ny: 0.50 },
+    ],
+    links: [
+      { id: 'sf-chi', from: 'sf', to: 'chi', capacity: 4, latency: 1.0, defaultPreferred: true },
+      { id: 'sf-mia', from: 'sf', to: 'mia', capacity: 4, latency: 1.15 },
+      { id: 'chi-rek', from: 'chi', to: 'rek', capacity: 4, latency: 1.15, defaultPreferred: true, isUndersea: true },
+      { id: 'chi-lon', from: 'chi', to: 'lon', capacity: 4, latency: 1.1, isUndersea: true },
+      { id: 'mia-lon', from: 'mia', to: 'lon', capacity: 4, latency: 1.2, isUndersea: true },
+      { id: 'rek-lis', from: 'rek', to: 'lis', capacity: 4, latency: 1.15, defaultPreferred: true },
+      { id: 'lon-lis', from: 'lon', to: 'lis', capacity: 5, latency: 0.9 },
+    ],
+    cableCuts: [],
+    winTakeaway:
+      'Mission 1 Complete! You resolved a domain with DNS, sent 6 numbered IP packets across global routers, and reassembled the reef photo with TCP ACKs.',
+  },
+  {
+    id: 2,
+    code: 'MISSION 02',
+    title: 'Aurora Observatory Uplink',
+    shortName: '2. Cable Cut',
+    domain: 'sky-watch.edu',
+    ip: '203.0.113.88',
+    dnsHint: 'Clue: University observatories use the .edu top-level domain.',
+    dnsOptions: [
+      { ip: '203.0.113.14', domain: 'sky-news.com', org: 'Daily Broadcast News (.com)', isCorrect: false },
+      { ip: '203.0.113.88', domain: 'sky-watch.edu', org: 'Alpine Astronomy Institute (.edu)', isCorrect: true },
+      { ip: '198.51.100.91', domain: 'aurora-art.org', org: 'Northern Lights Gallery (.org)', isCorrect: false },
+      { ip: '192.0.2.12', domain: 'star-link.net', org: 'Regional ISP Backbone (.net)', isCorrect: false },
+    ],
+    photoKey: 'photo_observatory',
+    photoPath: 'assets/photos/alpine_observatory.png',
+    photoTitle: 'Aurora Dome (9 Packets)',
+    gridCols: 3,
+    gridRows: 3,
+    packetCount: 9,
+    defaultTcpWindow: 3,
+    backgroundTrafficRate: 0.35,
+    nodes: [
+      { id: 'den', label: 'Denver', role: 'source', nx: 0.10, ny: 0.46 },
+      { id: 'tor', label: 'Toronto', role: 'router', nx: 0.27, ny: 0.28 },
+      { id: 'nyc', label: 'New York', role: 'router', nx: 0.29, ny: 0.56 },
+      { id: 'rek', label: 'Reykjavik', role: 'router', nx: 0.52, ny: 0.20 },
+      { id: 'lon', label: 'London', role: 'router', nx: 0.57, ny: 0.48 },
+      { id: 'mad', label: 'Madrid', role: 'router', nx: 0.54, ny: 0.72 },
+      { id: 'cai', label: 'Cairo', role: 'router', nx: 0.74, ny: 0.72 },
+      { id: 'zur', label: 'Zurich Dome', role: 'dest', nx: 0.87, ny: 0.42 },
+    ],
+    links: [
+      { id: 'den-tor', from: 'den', to: 'tor', capacity: 4, latency: 1.0 },
+      { id: 'den-nyc', from: 'den', to: 'nyc', capacity: 4, latency: 0.95, defaultPreferred: true },
+      { id: 'tor-rek', from: 'tor', to: 'rek', capacity: 4, latency: 1.1, isUndersea: true },
+      { id: 'nyc-lon', from: 'nyc', to: 'lon', capacity: 4, latency: 1.0, defaultPreferred: true, isUndersea: true },
+      { id: 'nyc-mad', from: 'nyc', to: 'mad', capacity: 4, latency: 1.15, isUndersea: true },
+      { id: 'rek-zur', from: 'rek', to: 'zur', capacity: 4, latency: 1.15 },
+      { id: 'lon-zur', from: 'lon', to: 'zur', capacity: 4, latency: 0.9, defaultPreferred: true },
+      { id: 'mad-zur', from: 'mad', to: 'zur', capacity: 3, latency: 1.0 },
+      { id: 'mad-cai', from: 'mad', to: 'cai', capacity: 4, latency: 0.9 },
+      { id: 'cai-zur', from: 'cai', to: 'zur', capacity: 4, latency: 1.05 },
+    ],
+    cableCuts: [
+      {
+        linkId: 'nyc-lon',
+        triggerAfterSec: 2.8,
+        triggerAfterAcked: 1,
+        headline: 'UNDERSEA CABLE CUT: New York ↔ London!',
+        description: 'BGP detour needed! Activate Reykjavik or Madrid hops to route around the cut.',
+      },
+    ],
+    winTakeaway:
+      'BGP Resilience Mastered! When the main Atlantic cable snapped, you rerouted packets through healthy mesh hops and TCP retransmitted any lost pieces.',
+  },
+  {
+    id: 3,
+    code: 'MISSION 03',
+    title: 'Mars Rover Deep-Space Relay',
+    shortName: '3. Congestion',
+    domain: 'rover-feed.gov',
+    ip: '192.0.2.150',
+    dnsHint: 'Clue: Space agency ground stations use the .gov top-level domain.',
+    dnsOptions: [
+      { ip: '198.51.100.15', domain: 'mars-game.com', org: 'Arcade Space Sim (.com)', isCorrect: false },
+      { ip: '203.0.113.50', domain: 'rover-club.edu', org: 'Robotics Club Portal (.edu)', isCorrect: false },
+      { ip: '192.0.2.150', domain: 'rover-feed.gov', org: 'Deep Space Antenna Network (.gov)', isCorrect: true },
+      { ip: '192.0.2.99', domain: 'red-planet.org', org: 'Planetary Society Blog (.org)', isCorrect: false },
+    ],
+    photoKey: 'photo_mars',
+    photoPath: 'assets/photos/mars_rover.png',
+    photoTitle: 'Mars Rover Photo (9 Packets)',
+    gridCols: 3,
+    gridRows: 3,
+    packetCount: 9,
+    defaultTcpWindow: 6, // Intentionally high so player sees congestion and tunes it down!
+    backgroundTrafficRate: 0.85,
+    nodes: [
+      { id: 'can', label: 'Canberra Dish', role: 'source', nx: 0.10, ny: 0.64 },
+      { id: 'sin', label: 'Singapore', role: 'router', nx: 0.25, ny: 0.44 },
+      { id: 'tok', label: 'Tokyo', role: 'router', nx: 0.30, ny: 0.24 },
+      { id: 'hon', label: 'Honolulu', role: 'router', nx: 0.54, ny: 0.30 },
+      { id: 'mum', label: 'Mumbai', role: 'router', nx: 0.44, ny: 0.62 },
+      { id: 'fra', label: 'Frankfurt', role: 'router', nx: 0.63, ny: 0.52 },
+      { id: 'sao', label: 'Sao Paulo', role: 'router', nx: 0.68, ny: 0.74 },
+      { id: 'nyc', label: 'New York', role: 'router', nx: 0.76, ny: 0.32 },
+      { id: 'hou', label: 'Houston NASA', role: 'dest', nx: 0.89, ny: 0.52 },
+    ],
+    links: [
+      { id: 'can-tok', from: 'can', to: 'tok', capacity: 3, latency: 1.05, defaultPreferred: true, isUndersea: true },
+      { id: 'can-sin', from: 'can', to: 'sin', capacity: 3, latency: 0.95 },
+      { id: 'tok-hon', from: 'tok', to: 'hon', capacity: 2, latency: 1.0, defaultPreferred: true, isUndersea: true },
+      { id: 'sin-mum', from: 'sin', to: 'mum', capacity: 3, latency: 0.95 },
+      { id: 'sin-hon', from: 'sin', to: 'hon', capacity: 3, latency: 1.2, isUndersea: true },
+      { id: 'hon-nyc', from: 'hon', to: 'nyc', capacity: 2, latency: 1.05, defaultPreferred: true },
+      { id: 'hon-hou', from: 'hon', to: 'hou', capacity: 3, latency: 1.15 },
+      { id: 'mum-fra', from: 'mum', to: 'fra', capacity: 3, latency: 1.0 },
+      { id: 'mum-sao', from: 'mum', to: 'sao', capacity: 3, latency: 1.2, isUndersea: true },
+      { id: 'fra-nyc', from: 'fra', to: 'nyc', capacity: 3, latency: 0.95, isUndersea: true },
+      { id: 'fra-hou', from: 'fra', to: 'hou', capacity: 3, latency: 1.15, isUndersea: true },
+      { id: 'sao-hou', from: 'sao', to: 'hou', capacity: 4, latency: 1.05 },
+      { id: 'nyc-hou', from: 'nyc', to: 'hou', capacity: 4, latency: 0.85, defaultPreferred: true },
+    ],
+    cableCuts: [
+      {
+        linkId: 'tok-hon',
+        triggerAfterSec: 3.4,
+        triggerAfterAcked: 2,
+        headline: 'PACIFIC CABLE CUT: Tokyo ↔ Honolulu!',
+        description: 'Shift traffic through Singapore → Mumbai → Frankfurt/Sao Paulo and tune TCP Window!',
+      },
+    ],
+    introConcept: 'tcp_window',
+    winTakeaway:
+      'Congestion Collapse Defeated! By balancing your TCP Window size and spreading packets across healthy global routers, the Mars Rover photo arrived intact.',
+  },
+];
