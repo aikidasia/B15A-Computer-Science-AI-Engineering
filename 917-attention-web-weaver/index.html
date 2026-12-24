@@ -1,0 +1,829 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Attention Web Weaver — NLP &amp; Transformer Puzzle</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Varela Round';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-void: #0d0821;
+      --panel-bg: rgba(19, 12, 46, 0.90);
+      --panel-bg-strong: rgba(15, 9, 38, 0.96);
+      --border-cyan: rgba(94, 234, 255, 0.45);
+      --border-gold: rgba(255, 211, 105, 0.55);
+      --border-magenta: rgba(244, 114, 255, 0.50);
+      --cyan: #5eeaff;
+      --gold: #ffd369;
+      --magenta: #f472ff;
+      --danger: #ff5c7c;
+      --success: #5cf2a8;
+      --text-main: #f4f1ff;
+      --text-soft: #c9c0e8;
+      --font-display: 'Chakra Petch', system-ui, sans-serif;
+      --font-body: 'Varela Round', system-ui, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-void);
+      color: var(--text-main);
+      font-family: var(--font-body);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Overlay root */
+    #ui-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding:
+        max(10px, env(safe-area-inset-top))
+        max(12px, env(safe-area-inset-right))
+        max(10px, env(safe-area-inset-bottom))
+        max(12px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Buttons */
+    .btn {
+      font-family: var(--font-display);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      border-radius: 12px;
+      border: 1.5px solid var(--border-cyan);
+      background: linear-gradient(135deg, rgba(36, 22, 84, 0.92), rgba(22, 13, 56, 0.96));
+      color: var(--text-main);
+      padding: 10px 18px;
+      min-height: 44px;
+      min-width: 44px;
+      font-size: 15px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.12s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+      box-shadow: 0 4px 16px rgba(5, 2, 20, 0.5), inset 0 1px 0 rgba(255,255,255,0.12);
+    }
+
+    .btn:hover, .btn:focus-visible {
+      border-color: var(--cyan);
+      box-shadow: 0 0 18px rgba(94, 234, 255, 0.35);
+      outline: none;
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #27c6e6 0%, #6c4cff 58%, #c84bff 100%);
+      border-color: rgba(255, 255, 255, 0.55);
+      color: #ffffff;
+      text-shadow: 0 1px 3px rgba(10, 5, 30, 0.65);
+      box-shadow: 0 6px 24px rgba(94, 234, 255, 0.32), 0 0 28px rgba(196, 75, 255, 0.25);
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #f5b942 0%, #d97724 100%);
+      border-color: rgba(255, 238, 173, 0.75);
+      color: #160c2e;
+      box-shadow: 0 4px 20px rgba(255, 211, 105, 0.35);
+    }
+
+    .btn-ghost {
+      background: rgba(20, 12, 48, 0.75);
+      border-color: rgba(201, 192, 232, 0.32);
+      color: var(--text-soft);
+    }
+
+    .btn-icon {
+      padding: 8px 12px;
+      font-size: 14px;
+    }
+
+    /* Title Screen Overlay */
+    #title-screen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      pointer-events: auto;
+      background: radial-gradient(circle at 50% 45%, rgba(16, 9, 44, 0.32) 0%, rgba(10, 5, 28, 0.78) 100%);
+      z-index: 20;
+      text-align: center;
+    }
+
+    .title-card {
+      max-width: 580px;
+      width: 100%;
+      background: rgba(18, 11, 44, 0.84);
+      border: 1.5px solid rgba(94, 234, 255, 0.42);
+      border-radius: 24px;
+      padding: 26px 26px 22px;
+      box-shadow: 0 18px 60px rgba(4, 2, 18, 0.78), 0 0 40px rgba(114, 72, 255, 0.22);
+      backdrop-filter: blur(8px);
+    }
+
+    .title-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      background: rgba(94, 234, 255, 0.12);
+      border: 1px solid rgba(94, 234, 255, 0.35);
+      margin-bottom: 10px;
+    }
+
+    .game-title {
+      font-family: var(--font-display);
+      font-size: clamp(28px, 5vw, 46px);
+      font-weight: 700;
+      line-height: 1.08;
+      margin: 0 0 10px;
+      background: linear-gradient(90deg, #7ef3ff 0%, #f4f1ff 48%, #ffd369 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 3px 10px rgba(94, 234, 255, 0.32));
+    }
+
+    .game-subtitle {
+      font-size: clamp(14px, 2vw, 16px);
+      color: var(--text-soft);
+      line-height: 1.45;
+      margin: 0 0 20px;
+    }
+
+    .title-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .title-actions .btn-primary {
+      font-size: 18px;
+      padding: 13px 30px;
+      min-height: 50px;
+    }
+
+    .level-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .level-pill {
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 13px;
+      min-height: 40px;
+      border-radius: 10px;
+      border: 1px solid rgba(201, 192, 232, 0.28);
+      background: rgba(29, 18, 68, 0.85);
+      color: var(--text-main);
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.12s;
+    }
+
+    .level-pill:hover {
+      border-color: var(--gold);
+      transform: translateY(-1px);
+    }
+
+    /* HUD Bar */
+    #hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      background: var(--panel-bg);
+      border: 1.5px solid var(--border-cyan);
+      border-radius: 12px;
+      padding: 6px 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 16px rgba(5, 2, 20, 0.55);
+      backdrop-filter: blur(6px);
+    }
+
+    .hud-level-tag {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--gold);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .hud-stage-name {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--text-main);
+    }
+
+    .hud-score-val {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--cyan);
+    }
+
+    /* Bottom HUD Bar: Objective + Live Meter + Vocab Chips */
+    #hud-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .objective-bar {
+      background: var(--panel-bg);
+      border: 1.5px solid rgba(94, 234, 255, 0.38);
+      border-radius: 14px;
+      padding: 8px 14px;
+      max-width: 640px;
+      flex: 1 1 280px;
+      box-shadow: 0 6px 20px rgba(5, 2, 20, 0.6);
+      backdrop-filter: blur(6px);
+    }
+
+    .objective-title {
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .objective-text {
+      font-size: 14px;
+      line-height: 1.35;
+      color: var(--text-main);
+    }
+
+    .meter-card {
+      background: var(--panel-bg);
+      border: 1.5px solid var(--border-cyan);
+      border-radius: 14px;
+      padding: 8px 14px;
+      min-width: 210px;
+      max-width: 280px;
+      box-shadow: 0 6px 20px rgba(5, 2, 20, 0.6);
+      backdrop-filter: blur(6px);
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    }
+
+    .meter-card.alert-red {
+      border-color: var(--danger);
+      background: rgba(68, 12, 34, 0.92);
+      box-shadow: 0 0 24px rgba(255, 92, 124, 0.55);
+    }
+
+    .meter-card.aligned-green {
+      border-color: var(--success);
+      box-shadow: 0 0 18px rgba(92, 242, 168, 0.35);
+    }
+
+    .meter-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 5px;
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      margin-bottom: 5px;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--cyan), var(--success));
+      transition: width 0.12s ease, background 0.16s ease;
+    }
+
+    .meter-card.alert-red .meter-fill {
+      background: linear-gradient(90deg, #ff7a59, #ff2e63);
+    }
+
+    .meter-status {
+      font-size: 12.5px;
+      color: var(--text-soft);
+      line-height: 1.25;
+    }
+
+    .meter-card.alert-red .meter-status {
+      color: #ffb8c6;
+      font-weight: 700;
+    }
+
+    /* Clickable vocabulary chips */
+    .vocab-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-family: var(--font-display);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #dffbff;
+      background: rgba(94, 234, 255, 0.16);
+      border: 1px solid rgba(94, 234, 255, 0.5);
+      cursor: pointer;
+      vertical-align: baseline;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .vocab-chip:hover {
+      background: rgba(94, 234, 255, 0.30);
+    }
+
+    .vocab-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    /* Modals (Tutorial, Concept Popup, Level Complete, Glossary) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 4, 24, 0.76);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 40;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 560px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: var(--panel-bg-strong);
+      border: 1.5px solid var(--border-cyan);
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.78), 0 0 36px rgba(94, 234, 255, 0.18);
+    }
+
+    .modal-header-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .guide-avatar {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      border: 2px solid var(--cyan);
+      background: radial-gradient(circle, rgba(94,234,255,0.22), rgba(20,10,50,0.9));
+      object-fit: cover;
+      flex-shrink: 0;
+      box-shadow: 0 0 18px rgba(94, 234, 255, 0.35);
+    }
+
+    .modal-kicker {
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 2px;
+    }
+
+    .modal-title {
+      font-family: var(--font-display);
+      font-size: clamp(20px, 3vw, 25px);
+      font-weight: 700;
+      margin: 0;
+      color: var(--text-main);
+    }
+
+    .modal-body {
+      font-size: 15px;
+      line-height: 1.55;
+      color: #e4def7;
+      margin-bottom: 16px;
+    }
+
+    .modal-body p {
+      margin: 0 0 10px;
+    }
+
+    .real-world-box {
+      background: rgba(255, 211, 105, 0.10);
+      border: 1px solid rgba(255, 211, 105, 0.38);
+      border-radius: 12px;
+      padding: 10px 13px;
+      font-size: 13.5px;
+      color: #ffedc2;
+      margin-top: 10px;
+    }
+
+    .modal-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .step-dots {
+      display: flex;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .step-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.22);
+      transition: background 0.2s, transform 0.2s;
+    }
+
+    .step-dot.active {
+      background: var(--cyan);
+      transform: scale(1.25);
+      box-shadow: 0 0 10px var(--cyan);
+    }
+
+    /* Vocabulary Tooltip Popover */
+    #vocab-popover {
+      position: fixed;
+      bottom: 86px;
+      right: 16px;
+      width: min(360px, calc(100vw - 32px));
+      background: var(--panel-bg-strong);
+      border: 1.5px solid var(--border-gold);
+      border-radius: 16px;
+      padding: 14px 16px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.78), 0 0 22px rgba(255, 211, 105, 0.22);
+      z-index: 60;
+      pointer-events: auto;
+    }
+
+    .vocab-pop-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .vocab-pop-term {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    .vocab-pop-def {
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+
+    .vocab-pop-ex {
+      font-size: 13px;
+      color: var(--cyan);
+      line-height: 1.35;
+    }
+
+    /* Glossary Drawer Grid */
+    .glossary-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .glossary-item {
+      background: rgba(30, 19, 68, 0.72);
+      border: 1px solid rgba(94, 234, 255, 0.25);
+      border-radius: 12px;
+      padding: 10px 13px;
+    }
+
+    .glossary-item-title {
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-bottom: 3px;
+    }
+
+    .glossary-item-def {
+      font-size: 13.5px;
+      color: var(--text-main);
+      line-height: 1.4;
+    }
+
+    .glossary-item-ex {
+      font-size: 12.5px;
+      color: var(--gold);
+      margin-top: 4px;
+    }
+
+    /* Toast Banner (non-blocking stage feedback) */
+    #toast-banner {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(20, 12, 52, 0.94);
+      border: 1.5px solid var(--gold);
+      border-radius: 999px;
+      padding: 8px 20px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--gold);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65), 0 0 18px rgba(255, 211, 105, 0.3);
+      z-index: 35;
+      pointer-events: none;
+      text-align: center;
+      max-width: calc(100vw - 32px);
+    }
+
+    /* Responsive adjustments for mobile / narrow editor pane */
+    @media (max-width: 720px) {
+      .hud-pill {
+        padding: 5px 9px;
+        gap: 5px;
+      }
+      .hud-stage-name {
+        font-size: 13px;
+      }
+      .btn {
+        padding: 8px 12px;
+        font-size: 14px;
+      }
+      .objective-bar {
+        padding: 7px 11px;
+      }
+      .objective-text {
+        font-size: 13px;
+      }
+      .meter-card {
+        min-width: 170px;
+        padding: 7px 10px;
+      }
+      .guide-avatar {
+        width: 56px;
+        height: 56px;
+      }
+      .modal-card {
+        padding: 16px;
+      }
+      #toast-banner {
+        top: 152px;
+      }
+    }
+
+    @media (max-height: 450px) {
+      .title-card {
+        padding: 16px 20px;
+      }
+      .game-subtitle {
+        margin-bottom: 12px;
+      }
+      #hud-bottom {
+        align-items: center;
+      }
+      .vocab-row {
+        display: none;
+      }
+      .modal-card {
+        padding: 12px 16px;
+        max-height: 94dvh;
+      }
+      .modal-header-row {
+        margin-bottom: 8px;
+        gap: 10px;
+      }
+      .guide-avatar {
+        width: 48px;
+        height: 48px;
+      }
+      .modal-title {
+        font-size: 18px;
+      }
+      .modal-body {
+        font-size: 13.5px;
+        line-height: 1.4;
+        margin-bottom: 10px;
+      }
+      .real-world-box {
+        padding: 7px 10px;
+        font-size: 12.5px;
+        margin-top: 6px;
+      }
+      .modal-footer {
+        margin-top: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-overlay">
+    <!-- Top HUD (hidden on Title) -->
+    <div id="hud-top" class="hidden">
+      <div class="hud-group">
+        <button id="btn-home" class="btn btn-icon btn-ghost interactive" title="Main Menu" aria-label="Main Menu">⌂</button>
+        <div class="hud-pill interactive">
+          <span id="hud-level-tag" class="hud-level-tag">LVL 1A</span>
+          <span id="hud-stage-name" class="hud-stage-name">Semantic Vector Map</span>
+        </div>
+        <div class="hud-pill interactive">
+          <span style="font-size:12px;color:var(--text-soft);font-family:var(--font-display);">SCORE</span>
+          <span id="hud-score" class="hud-score-val">0</span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <button id="btn-glossary" class="btn btn-icon interactive" title="Vocabulary Glossary">📖 Vocab</button>
+        <button id="btn-help" class="btn btn-icon btn-ghost interactive" title="Replay Tutorial">?</button>
+        <button id="btn-mute" class="btn btn-icon btn-ghost interactive" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+      </div>
+    </div>
+
+    <!-- Bottom HUD (hidden on Title) -->
+    <div id="hud-bottom" class="hidden">
+      <div class="objective-bar interactive">
+        <div class="objective-title">
+          <span id="hud-objective-kicker">MISSION GOAL</span>
+          <span id="hud-progress" style="color:var(--gold);">0 / 4</span>
+        </div>
+        <div id="hud-objective-text" class="objective-text">Drag each word node near its semantic partner.</div>
+        <div id="hud-vocab-row" class="vocab-row"></div>
+      </div>
+
+      <div id="meter-card" class="meter-card interactive">
+        <div class="meter-header">
+          <span id="meter-label">DISTANCE METER</span>
+          <span id="meter-value" style="color:var(--cyan);">READY</span>
+        </div>
+        <div class="meter-track">
+          <div id="meter-fill" class="meter-fill"></div>
+        </div>
+        <div id="meter-status" class="meter-status">Drag a word node to measure semantic distance.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Screen Overlay (over live animated Phaser constellation) -->
+  <div id="title-screen">
+    <div class="title-card">
+      <div class="title-badge">✦ K-12 AI &amp; NLP Lab</div>
+      <h1 class="game-title">ATTENTION WEB WEAVER</h1>
+      <p class="game-subtitle">
+        Step into the role of an NLP linguist-engineer! Map words in semantic space and weave glowing Self-Attention arcs so AI can decode context.
+      </p>
+      <div class="title-actions">
+        <button id="btn-start" class="btn btn-primary">✦ START MISSION</button>
+        <button id="btn-title-glossary" class="btn">📖 AI Glossary</button>
+      </div>
+      <div id="title-level-pills" class="level-pills"></div>
+    </div>
+  </div>
+
+  <!-- Floating Toast Banner -->
+  <div id="toast-banner" class="hidden"></div>
+
+  <!-- Vocabulary Tooltip Popover -->
+  <div id="vocab-popover" class="hidden">
+    <div class="vocab-pop-head">
+      <span id="vocab-pop-term" class="vocab-pop-term">Token</span>
+      <button id="btn-close-vocab-pop" class="btn btn-ghost" style="min-height:32px;min-width:32px;padding:2px 8px;font-size:13px;">✕</button>
+    </div>
+    <div id="vocab-pop-def" class="vocab-pop-def"></div>
+    <div id="vocab-pop-ex" class="vocab-pop-ex"></div>
+  </div>
+
+  <!-- Reusable Modal Backdrop (Tutorial / Concept Explanation / Level Complete / Glossary) -->
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <div id="modal-card" class="modal-card"></div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

@@ -1,0 +1,1078 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Cluster Quest: Pattern Finder</title>
+  <style>
+    @font-face {
+      font-family: 'LilitaOne';
+      src: url('assets/fonts/LilitaOne-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-paper: #F3EFE6;
+      --card-bg: #FFFDF9;
+      --ink-dark: #253347;
+      --ink-muted: #5B6B80;
+      --border-soft: #DFD8C8;
+      --coral: #EC5F74;
+      --sky: #3E92D6;
+      --mint: #2FA880;
+      --amber: #E09132;
+      --lavender: #8A6AD6;
+      --shadow-card: 0 8px 24px rgba(37, 51, 71, 0.10);
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-pill: 999px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-paper);
+      color: var(--ink-dark);
+      font-family: 'VarelaRound', system-ui, -apple-system, sans-serif;
+    }
+
+    #app {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    }
+
+    /* TOP HUD BAR */
+    #top-bar {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 14px 6px 52px; /* Leave top-left clear for host Play menu */
+      background: rgba(255, 253, 249, 0.92);
+      border-bottom: 2px solid var(--border-soft);
+      z-index: 20;
+    }
+
+    .scenario-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+    }
+    .scenario-tabs::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tab-btn {
+      flex: 0 0 auto;
+      min-height: 36px;
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      border: 2px solid var(--border-soft);
+      background: #FFFDF9;
+      color: var(--ink-dark);
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .tab-btn:active {
+      transform: scale(0.96);
+    }
+    .tab-btn.active {
+      background: var(--sky);
+      border-color: var(--sky);
+      color: #FFFFFF;
+    }
+    .tab-btn.completed::after {
+      content: '✓';
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: var(--mint);
+      color: #FFFFFF;
+      font-size: 11px;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .icon-pill-btn {
+      min-height: 36px;
+      min-width: 36px;
+      padding: 6px 11px;
+      border-radius: var(--radius-pill);
+      border: 2px solid var(--border-soft);
+      background: #FFFDF9;
+      color: var(--ink-dark);
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .icon-pill-btn:active {
+      transform: scale(0.95);
+    }
+    .icon-pill-btn.cert-ready {
+      background: linear-gradient(135deg, #F6C358, #E89B3C);
+      border-color: #D48424;
+      color: #FFFFFF;
+      animation: pulseGlow 1.8s infinite ease-in-out;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(232, 155, 60, 0.45); }
+      50% { box-shadow: 0 0 0 7px rgba(232, 155, 60, 0); }
+    }
+
+    /* MAIN WORKSPACE SPLIT */
+    #workspace-main {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: row;
+      gap: 12px;
+      padding: 10px 14px 12px;
+      overflow: hidden;
+    }
+
+    /* CANVAS COLUMN */
+    #canvas-column {
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: relative;
+    }
+
+    #mission-banner {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: var(--card-bg);
+      border: 2px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      box-shadow: 0 3px 10px rgba(37, 51, 71, 0.05);
+    }
+    .mission-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .mission-title {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 17px;
+      letter-spacing: 0.3px;
+      color: var(--ink-dark);
+      line-height: 1.15;
+    }
+    .mission-goal {
+      font-size: 13px;
+      color: var(--ink-muted);
+      line-height: 1.25;
+    }
+    .mission-badge {
+      flex: 0 0 auto;
+      padding: 5px 11px;
+      border-radius: var(--radius-pill);
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      background: #EBF4FD;
+      color: var(--sky);
+      border: 1.5px solid #C4DFF7;
+    }
+    .mission-badge.done {
+      background: #E2F7EE;
+      color: #1E8562;
+      border-color: #9EE2C7;
+    }
+
+    #canvas-wrap {
+      flex: 1 1 auto;
+      min-height: 0;
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    #radar-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* CONTROL DOCK (Right Sidebar on Desktop/Landscape) */
+    #control-dock {
+      flex: 0 0 278px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: var(--card-bg);
+      border: 2px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      padding: 12px;
+      box-shadow: var(--shadow-card);
+      overflow-y: auto;
+    }
+
+    .dock-section {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding-bottom: 9px;
+      border-bottom: 1.5px dashed var(--border-soft);
+    }
+    .dock-section:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--ink-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .k-picker {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #F6F3EC;
+      border-radius: var(--radius-md);
+      padding: 5px 8px;
+    }
+    .k-step-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      border: 2px solid var(--border-soft);
+      background: #FFFFFF;
+      color: var(--ink-dark);
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 20px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .k-step-btn:active {
+      transform: scale(0.94);
+    }
+    .k-value-display {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 22px;
+      color: var(--ink-dark);
+      text-align: center;
+    }
+    .k-value-display span {
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 12px;
+      color: var(--ink-muted);
+      display: block;
+      margin-top: -2px;
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .action-btn {
+      min-height: 42px;
+      padding: 8px 10px;
+      border-radius: var(--radius-md);
+      border: 2px solid transparent;
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s ease, filter 0.15s ease;
+      text-align: center;
+      line-height: 1.15;
+    }
+    .action-btn:active {
+      transform: scale(0.96);
+    }
+    .action-btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: var(--sky);
+      color: #FFFFFF;
+      border-color: #2B7BBD;
+    }
+    .btn-mint {
+      background: var(--mint);
+      color: #FFFFFF;
+      border-color: #218967;
+    }
+    .btn-amber {
+      background: var(--amber);
+      color: #FFFFFF;
+      border-color: #C2781F;
+    }
+    .btn-coral {
+      background: var(--coral);
+      color: #FFFFFF;
+      border-color: #CE465A;
+    }
+    .btn-lavender {
+      background: var(--lavender);
+      color: #FFFFFF;
+      border-color: #6E4EC0;
+    }
+    .btn-soft {
+      background: #F6F3EC;
+      color: var(--ink-dark);
+      border-color: var(--border-soft);
+    }
+    .btn-soft.active {
+      background: #E5F2FC;
+      border-color: var(--sky);
+      color: #1F68A6;
+    }
+    .btn-soft.outlier-active {
+      background: #FFE8EC;
+      border-color: var(--coral);
+      color: #B93548;
+    }
+    .btn-full {
+      grid-column: 1 / -1;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .stat-box {
+      background: #F7F4ED;
+      border-radius: 10px;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .stat-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      letter-spacing: 0.5px;
+    }
+    .stat-val {
+      font-family: 'SpaceMono', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink-dark);
+    }
+
+    /* TITLE OVERLAY (Sits over live animated Voronoi canvas) */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(243, 239, 230, 0.42);
+      backdrop-filter: blur(3px);
+    }
+    #title-overlay.hidden {
+      display: none;
+    }
+    .title-card {
+      width: min(500px, 94vw);
+      background: rgba(255, 253, 249, 0.96);
+      border: 3px solid var(--border-soft);
+      border-radius: 26px;
+      padding: 24px 26px 26px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(37, 51, 71, 0.18);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .title-avatar {
+      width: 104px;
+      height: 104px;
+      object-fit: contain;
+      filter: drop-shadow(0 6px 10px rgba(37, 51, 71, 0.14));
+    }
+    .title-kicker {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      color: var(--mint);
+      background: #E2F7EE;
+      padding: 4px 12px;
+      border-radius: var(--radius-pill);
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+    }
+    .title-heading {
+      margin: 0;
+      font-family: 'LilitaOne', sans-serif;
+      font-size: clamp(32px, 5vw, 44px);
+      line-height: 1.05;
+      color: var(--ink-dark);
+    }
+    .title-sub {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--ink-muted);
+      max-width: 400px;
+    }
+    .start-cta {
+      margin-top: 6px;
+      min-height: 52px;
+      padding: 12px 34px;
+      border-radius: var(--radius-pill);
+      border: none;
+      background: linear-gradient(135deg, var(--sky), #2C7BC0);
+      color: #FFFFFF;
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 22px;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(44, 123, 192, 0.34);
+      transition: transform 0.12s ease, box-shadow 0.15s ease;
+    }
+    .start-cta:active {
+      transform: scale(0.96);
+    }
+
+    /* MODAL BACKDROP & DIALOGUES */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(37, 51, 71, 0.48);
+      backdrop-filter: blur(3px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.hidden {
+      display: none;
+    }
+    .modal-card {
+      width: min(540px, 95vw);
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: var(--card-bg);
+      border: 3px solid var(--border-soft);
+      border-radius: 22px;
+      padding: 20px 22px;
+      box-shadow: 0 22px 54px rgba(37, 51, 71, 0.24);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .wizard-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .wizard-avatar {
+      width: 68px;
+      height: 68px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+    .wizard-badge {
+      display: inline-block;
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      background: #ECE6FF;
+      color: #6547B8;
+      margin-bottom: 4px;
+    }
+    .wizard-title {
+      margin: 0;
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 23px;
+      color: var(--ink-dark);
+      line-height: 1.15;
+    }
+    .wizard-summary {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink-dark);
+      background: #F4F9FE;
+      border-left: 4px solid var(--sky);
+      padding: 10px 12px;
+      border-radius: 0 10px 10px 0;
+    }
+    .wizard-details {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--ink-muted);
+    }
+    .wizard-realworld {
+      background: #E8F8F1;
+      border: 1.5px solid #B5E8D3;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: #1C644B;
+    }
+    .wizard-realworld strong {
+      display: block;
+      margin-bottom: 2px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 4px;
+      flex-wrap: wrap;
+    }
+
+    /* ELBOW CHART MODAL */
+    #elbow-chart-canvas {
+      width: 100%;
+      height: 210px;
+      background: #FAF8F3;
+      border: 2px solid var(--border-soft);
+      border-radius: 14px;
+      display: block;
+    }
+    .elbow-k-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .elbow-k-chip {
+      min-width: 58px;
+      min-height: 38px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 2px solid var(--border-soft);
+      background: #FFFFFF;
+      font-family: 'SpaceMono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-dark);
+      cursor: pointer;
+    }
+    .elbow-k-chip.optimal {
+      border-color: var(--mint);
+      background: #E2F7EE;
+      color: #186E4F;
+    }
+    .elbow-k-chip.selected {
+      background: var(--sky);
+      border-color: var(--sky);
+      color: #FFFFFF;
+    }
+
+    /* GLOSSARY LIST */
+    .glossary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .glossary-card {
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 2px solid var(--border-soft);
+      background: #FAF8F3;
+      text-align: left;
+      cursor: pointer;
+      font-family: 'VarelaRound', sans-serif;
+    }
+    .glossary-card strong {
+      display: block;
+      font-size: 13px;
+      color: var(--ink-dark);
+      margin-bottom: 3px;
+    }
+    .glossary-card span {
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    /* ACHIEVEMENT CERTIFICATE */
+    .cert-frame {
+      border: 4px double #D49A3A;
+      border-radius: 18px;
+      padding: 20px 18px;
+      background: linear-gradient(180deg, #FFFDF7 0%, #FAF4E4 100%);
+      text-align: center;
+      position: relative;
+    }
+    .cert-seal-img {
+      width: 84px;
+      height: 84px;
+      object-fit: contain;
+      margin: 0 auto 6px;
+      display: block;
+    }
+    .cert-heading {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 26px;
+      color: #253347;
+      margin: 0 0 4px;
+    }
+    .cert-sub {
+      font-size: 13px;
+      color: #6B5B3E;
+      margin: 0 0 12px;
+    }
+    .cert-skills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      margin: 12px 0;
+    }
+    .cert-skill-pill {
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      background: #E2F7EE;
+      border: 1.5px solid #9EE2C7;
+      color: #196C4F;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .cert-meta {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      color: #5B6B80;
+      margin-top: 10px;
+    }
+
+    /* TOAST FEEDBACK (anchored cleanly inside radar canvas, below modals) */
+    #toast {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: rgba(37, 51, 71, 0.92);
+      color: #FFFFFF;
+      padding: 7px 15px;
+      border-radius: var(--radius-pill);
+      font-size: 12.5px;
+      font-weight: 700;
+      box-shadow: 0 6px 16px rgba(37, 51, 71, 0.22);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 30;
+      max-width: 92%;
+      text-align: center;
+    }
+    #toast.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* RESPONSIVE: Narrower / Portrait Phone */
+    @media (max-width: 780px) {
+      #top-bar {
+        flex-wrap: wrap;
+        padding: 6px 10px 6px 50px;
+        gap: 6px;
+      }
+      .top-actions {
+        order: 1;
+        margin-left: auto;
+      }
+      .scenario-tabs {
+        order: 2;
+        flex: 1 0 100%;
+        width: 100%;
+        margin-left: -40px;
+        padding-left: 4px;
+      }
+      #workspace-main {
+        flex-direction: column;
+        padding: 6px 8px 8px;
+        gap: 8px;
+      }
+      #control-dock {
+        flex: 0 0 auto;
+        max-height: 39dvh;
+        padding: 9px 10px;
+        gap: 7px;
+      }
+      #mission-banner {
+        padding: 6px 10px;
+      }
+      .mission-title {
+        font-size: 15px;
+      }
+      .mission-goal {
+        font-size: 12px;
+      }
+      .dock-section {
+        padding-bottom: 6px;
+        gap: 5px;
+      }
+      .action-btn {
+        min-height: 40px;
+        font-size: 13px;
+      }
+      .glossary-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Hide gameplay chrome during Title screen or open modals so live canvas shines cleanly */
+    #app.title-mode #top-bar,
+    #app.title-mode #mission-banner,
+    #app.title-mode #control-dock {
+      display: none;
+    }
+    #app.title-mode #workspace-main {
+      padding: 0;
+    }
+    #app.title-mode #canvas-wrap {
+      border-radius: 0;
+    }
+    #app.modal-open #top-bar,
+    #app.modal-open #mission-banner,
+    #app.modal-open #control-dock,
+    #app.modal-open #toast {
+      visibility: hidden;
+    }
+
+    /* Landscape Phone (short viewport height) */
+    @media (max-height: 440px) and (orientation: landscape) {
+      #top-bar {
+        padding: 4px 10px 4px 48px;
+      }
+      #workspace-main {
+        flex-direction: row;
+        padding: 4px 8px;
+        gap: 8px;
+      }
+      #control-dock {
+        flex: 0 0 250px;
+        max-height: none;
+        padding: 6px 8px;
+        gap: 4px;
+        overflow-y: hidden;
+      }
+      .dock-section {
+        padding-bottom: 4px;
+        gap: 4px;
+      }
+      #mission-banner {
+        padding: 4px 10px;
+      }
+      .mission-title {
+        font-size: 13px;
+      }
+      .mission-goal {
+        font-size: 11px;
+      }
+      .action-btn {
+        min-height: 30px;
+        padding: 4px 6px;
+        font-size: 11.5px;
+      }
+      .k-picker {
+        padding: 2px 6px;
+      }
+      .k-step-btn {
+        width: 28px;
+        height: 28px;
+        font-size: 16px;
+      }
+      .k-value-display {
+        font-size: 16px;
+      }
+      .k-value-display span {
+        display: none;
+      }
+      .stat-box {
+        padding: 3px 6px;
+      }
+      .stat-val {
+        font-size: 12px;
+      }
+    }
+
+    /* PRINT STYLES FOR CERTIFICATE */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #cert-modal, #cert-modal * {
+        visibility: visible;
+      }
+      #cert-modal {
+        position: fixed;
+        inset: 0;
+        background: #FFFFFF;
+      }
+      #cert-modal .modal-footer {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="title-mode">
+    <header id="top-bar">
+      <nav class="scenario-tabs" id="scenario-tabs" aria-label="Scenarios"></nav>
+      <div class="top-actions">
+        <button id="btn-glossary" class="icon-pill-btn" title="Concept Guide">Concepts</button>
+        <button id="btn-cert" class="icon-pill-btn" title="Data Scientist Certificate">Award 0/5</button>
+        <button id="btn-mute" class="icon-pill-btn" aria-label="Toggle Sound">SFX On</button>
+      </div>
+    </header>
+
+    <main id="workspace-main">
+      <section id="canvas-column">
+        <div id="mission-banner">
+          <div class="mission-text">
+            <div class="mission-title" id="mission-title">Lab Warm-Up: Dot Drop Basics</div>
+            <div class="mission-goal" id="mission-goal">Tap the radar grid to drop 3+ unlabelled dots!</div>
+          </div>
+          <div class="mission-badge" id="mission-status">Unlabelled</div>
+        </div>
+        <div id="canvas-wrap">
+          <canvas id="radar-canvas"></canvas>
+          <div id="toast" role="status" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <aside id="control-dock">
+        <div class="dock-section">
+          <div class="section-label">
+            <span>Cluster Count (K)</span>
+            <span id="optimal-hint"></span>
+          </div>
+          <div class="k-picker">
+            <button id="btn-k-minus" class="k-step-btn" aria-label="Decrease K">−</button>
+            <div class="k-value-display">
+              <strong id="k-display">K = 2</strong>
+              <span>Centroids</span>
+            </div>
+            <button id="btn-k-plus" class="k-step-btn" aria-label="Increase K">+</button>
+          </div>
+          <button id="btn-elbow" class="action-btn btn-lavender btn-full">Elbow Method Chart</button>
+        </div>
+
+        <div class="dock-section">
+          <div class="section-label">
+            <span>K-Means Controls</span>
+            <span id="mode-pill">K-Means</span>
+          </div>
+          <div class="btn-grid">
+            <button id="btn-init" class="action-btn btn-primary btn-full">Place Centroids</button>
+            <button id="btn-step" class="action-btn btn-mint">Next Step</button>
+            <button id="btn-auto" class="action-btn btn-amber">Auto-Run</button>
+            <button id="btn-density" class="action-btn btn-coral btn-full" style="display:none;">Switch to Density Mode</button>
+            <button id="btn-reset" class="action-btn btn-soft btn-full">Reset Lab</button>
+          </div>
+        </div>
+
+        <div class="dock-section" id="tools-section">
+          <div class="section-label">
+            <span>Canvas Tool</span>
+            <span id="voronoi-label">Voronoi On</span>
+          </div>
+          <div class="btn-grid">
+            <button id="btn-tool-dot" class="action-btn btn-soft active">Drop Dots</button>
+            <button id="btn-tool-outlier" class="action-btn btn-soft">Drop Outlier</button>
+            <button id="btn-toggle-voronoi" class="action-btn btn-soft btn-full">Toggle Voronoi</button>
+          </div>
+        </div>
+
+        <div class="dock-section">
+          <div class="section-label"><span>Live Readout</span></div>
+          <div class="stats-grid">
+            <div class="stat-box">
+              <span class="stat-label">Data Dots</span>
+              <span class="stat-val" id="stat-dots">20</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Iteration</span>
+              <span class="stat-val" id="stat-iter">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Inertia (WCSS)</span>
+              <span class="stat-val" id="stat-inertia">--</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Lab Score</span>
+              <span class="stat-val" id="stat-score">0</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- TITLE OVERLAY -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <img src="assets/sprites/guide_avatar.png" alt="Professor Pip the Data Scientist Owl" class="title-avatar">
+      <div class="title-kicker">K-12 Unsupervised AI Lab</div>
+      <h1 class="title-heading">Cluster Quest:<br>Pattern Finder</h1>
+      <p class="title-sub">
+        Drop unlabelled data dots onto the Coordinate Radar Plotter and guide K-Means centroids to discover hidden groups—no labels needed!
+      </p>
+      <button id="btn-start-game" class="start-cta">Start Exploring</button>
+    </div>
+  </div>
+
+  <!-- CONCEPT WIZARD MODAL -->
+  <div id="wizard-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="wizard-header">
+        <img src="assets/sprites/guide_avatar.png" alt="Professor Pip" class="wizard-avatar">
+        <div>
+          <span class="wizard-badge" id="wizard-badge">Core Idea</span>
+          <h2 class="wizard-title" id="wizard-title">Concept Title</h2>
+        </div>
+      </div>
+      <p class="wizard-summary" id="wizard-summary"></p>
+      <p class="wizard-details" id="wizard-details"></p>
+      <div class="wizard-realworld">
+        <strong>Real-World Connection</strong>
+        <span id="wizard-realworld"></span>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-wizard-ok" class="action-btn btn-primary">Got It!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ELBOW METHOD MODAL -->
+  <div id="elbow-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="wizard-header">
+        <img src="assets/sprites/guide_avatar.png" alt="Professor Pip" class="wizard-avatar">
+        <div>
+          <span class="wizard-badge">Optimal K Finder</span>
+          <h2 class="wizard-title">The Elbow Method Chart</h2>
+        </div>
+      </div>
+      <p class="wizard-details">
+        Each point shows the <strong>Inertia (WCSS)</strong>—how spread out dots are from their centroids. Look for the sharp bend ("elbow") where adding more clusters stops helping much, then pick that <strong>K</strong>!
+      </p>
+      <canvas id="elbow-chart-canvas" width="480" height="210"></canvas>
+      <div class="elbow-k-row" id="elbow-k-row"></div>
+      <div class="modal-footer">
+        <button id="btn-elbow-close" class="action-btn btn-primary">Apply &amp; Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GLOSSARY MODAL -->
+  <div id="glossary-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h2 class="wizard-title">Pattern Finder Field Guide</h2>
+      <p class="wizard-details">Tap any concept below to review Professor Pip's plain-language explanation:</p>
+      <div class="glossary-grid" id="glossary-grid"></div>
+      <div class="modal-footer">
+        <button id="btn-glossary-close" class="action-btn btn-primary">Close Guide</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACHIEVEMENT CERTIFICATE MODAL -->
+  <div id="cert-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="cert-frame">
+        <img src="assets/sprites/cert_seal.png" alt="Official Data Scientist Seal" class="cert-seal-img">
+        <h2 class="cert-heading">Junior Data Scientist Certificate</h2>
+        <p class="cert-sub" id="cert-status-text">Awarded for mastering Unsupervised Clustering &amp; K-Means Pattern Discovery!</p>
+        <div class="cert-skills" id="cert-skills"></div>
+        <div class="cert-meta" id="cert-meta"></div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-cert-print" class="action-btn btn-mint">Print Certificate</button>
+        <button id="btn-cert-close" class="action-btn btn-primary">Back to Lab</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

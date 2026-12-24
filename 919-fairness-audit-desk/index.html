@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Fairness Audit Desk</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Courtroom Desk Background Layer -->
+    <div class="desk-backdrop" aria-hidden="true"></div>
+
+    <!-- Title Screen Overlay -->
+    <section id="title-screen" class="title-overlay" aria-label="Title Screen">
+      <div class="title-card">
+        <div class="title-crest-wrap">
+          <img src="assets/sprites/court_emblem.png" alt="Fairness Audit Desk Crest" class="title-crest">
+        </div>
+        <p class="title-kicker">COURTROOM EVIDENCE DESK • AI GOVERNANCE</p>
+        <h1 class="title-heading">Fairness Audit Desk</h1>
+        <p class="title-subtitle">
+          Uncover hidden proxy bias in loan, hiring, and scholarship AI models.
+          Balance subgroup error rates transparently and earn the Judge's clearance stamp.
+        </p>
+        <div class="title-badges">
+          <span class="badge-pill">3 Real-World Cases</span>
+          <span class="badge-pill">Guided Interactive Tour</span>
+          <span class="badge-pill">Plain-English Glossary</span>
+        </div>
+        <div class="title-actions">
+          <button id="btn-start-game" class="btn-primary btn-start" type="button">
+            Begin Audit
+          </button>
+          <button id="btn-title-glossary" class="btn-secondary" type="button">
+            Glossary
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Gameplay Desk -->
+    <div id="desk-workspace" class="desk-workspace hidden" aria-label="Audit Dashboard">
+      <!-- Top Governance Bar -->
+      <header class="top-bar">
+        <div class="top-bar-left">
+          <img src="assets/sprites/court_emblem.png" alt="" class="top-emblem">
+          <div class="case-title-block">
+            <span id="case-kicker" class="case-kicker">CASE 01 OF 03</span>
+            <h2 id="case-name" class="case-name">Metro Community Loan Model</h2>
+          </div>
+        </div>
+
+        <nav class="case-switcher" id="case-switcher" aria-label="Case Selector"></nav>
+
+        <div class="top-bar-right">
+          <div class="score-pill" id="score-pill">
+            <span class="score-label">SCORE</span>
+            <span id="hud-score" class="score-value">0</span>
+          </div>
+          <button id="btn-tour" class="btn-icon-text" type="button" title="Replay Guided Tour">
+            Tour
+          </button>
+          <button id="btn-glossary" class="btn-icon-text" type="button" title="Open Plain-English Glossary">
+            Glossary
+          </button>
+          <button id="btn-mute" class="btn-icon-text" type="button" aria-pressed="false" title="Toggle Sound">
+            Sound: On
+          </button>
+        </div>
+      </header>
+
+      <!-- Docked Interactive Guided Highlight Tour Strip (Non-Overlapping) -->
+      <section id="tour-backdrop" class="tour-banner hidden" aria-live="polite" aria-label="Guided Highlight Tour">
+        <div class="tour-banner-main">
+          <div class="tour-header">
+            <span id="tour-step-pill" class="tour-step-pill">STEP 1 OF 6</span>
+            <h3 id="tour-title" class="tour-title">Welcome to the Fairness Audit Desk</h3>
+          </div>
+          <p id="tour-body" class="tour-body"></p>
+          <div id="tour-callout" class="tour-callout hidden"></div>
+        </div>
+        <div class="tour-footer">
+          <button id="btn-tour-skip" class="btn-text-subtle" type="button">Skip Tour</button>
+          <button id="btn-tour-prev" class="btn-secondary" type="button">Back</button>
+          <button id="btn-tour-next" class="btn-primary" type="button">Next</button>
+        </div>
+      </section>
+
+      <!-- Main 3-Column Courtroom Dashboard Grid -->
+      <main class="desk-grid">
+        <!-- LEFT COLUMN: Judge Bench + Case Constraints + Proxy Correlation Detector -->
+        <section class="desk-col col-left">
+          <!-- Judge & Case Brief Card -->
+          <div id="panel-judge" class="card judge-card">
+            <div class="judge-header">
+              <div class="judge-portrait-frame">
+                <canvas id="judge-canvas" width="128" height="128" aria-label="Judge Portrait"></canvas>
+              </div>
+              <div class="judge-speech-wrap">
+                <div class="judge-name-row">
+                  <span class="judge-name">Judge Alvarez</span>
+                  <span id="judge-status-tag" class="status-tag tag-warn">Bias Detected</span>
+                </div>
+                <p id="judge-quote" class="judge-quote">
+                  "This model removed neighborhood labels, yet Eastside applicants are still rejected twice as often. Find out why!"
+                </p>
+              </div>
+            </div>
+
+            <!-- Case Constraints Checklist -->
+            <div id="panel-constraints" class="constraints-box">
+              <div class="section-mini-header">
+                <span>Courtroom Clearance Constraints</span>
+                <button class="term-chip" data-term="transparency" type="button">What's this?</button>
+              </div>
+              <ul id="constraints-list" class="constraints-list"></ul>
+            </div>
+          </div>
+
+          <!-- Proxy Correlation Detector -->
+          <div id="panel-proxies" class="card proxy-card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Proxy Correlation Scanner</h3>
+                <p class="card-subtitle">Scan dataset columns to spot hidden clues that mirror protected groups.</p>
+              </div>
+              <button class="term-chip" data-term="proxy" type="button">Proxy?</button>
+            </div>
+            <div id="proxy-list" class="proxy-list"></div>
+          </div>
+        </section>
+
+        <!-- CENTER COLUMN: Parity Gauge + Live Subgroup Error Bars + Confusion Matrices -->
+        <section class="desk-col col-center">
+          <!-- Parity Gauge & Live Error Bars -->
+          <div id="panel-parity" class="card metrics-card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Subgroup Parity &amp; Error Rates</h3>
+                <p class="card-subtitle">Watch error bars shrink and balance in real time as you mitigate bias.</p>
+              </div>
+              <button class="term-chip" data-term="parity" type="button">Parity?</button>
+            </div>
+
+            <div class="viz-split">
+              <div class="gauge-wrap">
+                <canvas id="parity-gauge-canvas" width="280" height="175" aria-label="Subgroup Parity Gauge"></canvas>
+                <div class="kpi-strip">
+                  <div class="kpi-item">
+                    <span class="kpi-label">Accuracy</span>
+                    <span id="kpi-accuracy" class="kpi-val">82%</span>
+                  </div>
+                  <div class="kpi-item">
+                    <span class="kpi-label">FNR Gap</span>
+                    <span id="kpi-fnr-gap" class="kpi-val">26%</span>
+                  </div>
+                  <div class="kpi-item">
+                    <span class="kpi-label">Human Review</span>
+                    <span id="kpi-hitl" class="kpi-val">0%</span>
+                  </div>
+                </div>
+              </div>
+              <div class="bars-wrap">
+                <canvas id="error-bars-canvas" width="380" height="215" aria-label="Subgroup Error Rate Comparison Bars"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Subgroup Confusion Matrices -->
+          <div id="panel-matrices" class="card matrices-card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Subgroup Confusion Matrices</h3>
+                <p class="card-subtitle">Compare how often the AI approves or misses qualified people in each group.</p>
+              </div>
+              <button class="term-chip" data-term="confusion_matrix" type="button">Matrix?</button>
+            </div>
+            <div id="matrices-grid" class="matrices-grid"></div>
+            <div id="matrix-legend" class="matrix-legend">
+              <span class="legend-item"><i class="dot dot-tp"></i><strong>TP:</strong> Qualified &amp; Approved</span>
+              <span class="legend-item"><i class="dot dot-fn"></i><strong>FN:</strong> Qualified, Unfairly Denied</span>
+              <span class="legend-item"><i class="dot dot-fp"></i><strong>FP:</strong> Unqualified, Approved</span>
+              <span class="legend-item"><i class="dot dot-tn"></i><strong>TN:</strong> Unqualified, Denied</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- RIGHT COLUMN: Rebalancing & Human-in-the-Loop Controls + Submit -->
+        <section class="desk-col col-right">
+          <div id="panel-controls" class="card controls-card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Mitigation &amp; Governance Desk</h3>
+                <p class="card-subtitle">Adjust training weights and human oversight to meet courtroom standards.</p>
+              </div>
+            </div>
+
+            <!-- Slider 1: Training Data Rebalancing -->
+            <div class="control-group" id="ctrl-rebalance">
+              <div class="control-label-row">
+                <label for="slider-rebalance" class="control-label">
+                  Training Data Rebalance
+                  <button class="term-inline" data-term="rebalance" type="button">?</button>
+                </label>
+                <span id="val-rebalance" class="control-value">0%</span>
+              </div>
+              <input id="slider-rebalance" type="range" min="0" max="100" step="5" value="0" class="audit-slider">
+              <p class="control-help">
+                Gives underrepresented groups fair weight during AI training so error gaps shrink.
+              </p>
+            </div>
+
+            <!-- Slider 2: Human-in-the-Loop Review Band -->
+            <div class="control-group" id="ctrl-hitl">
+              <div class="control-label-row">
+                <label for="slider-hitl" class="control-label">
+                  Human-in-the-Loop Review
+                  <button class="term-inline" data-term="hitl" type="button">?</button>
+                </label>
+                <span id="val-hitl" class="control-value">0%</span>
+              </div>
+              <input id="slider-hitl" type="range" min="0" max="35" step="1" value="0" class="audit-slider">
+              <p id="hitl-budget-note" class="control-help">
+                Sends borderline cases to a human reviewer. Keep workload within the courtroom budget.
+              </p>
+            </div>
+
+            <!-- Slider 3: Decision Threshold -->
+            <div class="control-group" id="ctrl-threshold">
+              <div class="control-label-row">
+                <label for="slider-threshold" class="control-label">
+                  AI Approval Cutoff
+                  <button class="term-inline" data-term="threshold" type="button">?</button>
+                </label>
+                <span id="val-threshold" class="control-value">50%</span>
+              </div>
+              <input id="slider-threshold" type="range" min="35" max="65" step="1" value="50" class="audit-slider">
+              <p class="control-help">
+                Lower cutoff catches more qualified people (fewer FN), higher cutoff reduces risky approvals (fewer FP).
+              </p>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="submit-box">
+              <div id="readiness-banner" class="readiness-banner banner-pending">
+                Complete all courtroom constraints to request Judge sign-off.
+              </div>
+              <div class="submit-actions">
+                <button id="btn-submit-audit" class="btn-primary btn-submit" type="button" disabled>
+                  Submit to Judge
+                </button>
+                <button id="btn-reset-case" class="btn-secondary btn-reset" type="button">
+                  Reset
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Audit Log -->
+          <div class="card log-card">
+            <div class="section-mini-header">
+              <span>Evidence Desk Log</span>
+            </div>
+            <ul id="audit-log" class="audit-log"></ul>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Concept Explanation Wizard Modal -->
+    <div id="concept-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="concept-title">
+      <div class="modal-card concept-card">
+        <div class="modal-badge" id="concept-badge">NEW CONCEPT</div>
+        <h3 id="concept-title" class="modal-title">What is a Proxy Variable?</h3>
+        <div id="concept-body" class="modal-body"></div>
+        <div id="concept-example" class="concept-example"></div>
+        <div class="modal-footer">
+          <button id="btn-concept-ok" class="btn-primary" type="button">Got It!</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Plain-English Glossary Modal -->
+    <div id="glossary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="glossary-title">
+      <div class="modal-card glossary-card">
+        <div class="modal-header-row">
+          <div>
+            <div class="modal-badge">K-12 &amp; PARENT GUIDE</div>
+            <h3 id="glossary-title" class="modal-title">Fairness Audit Glossary</h3>
+          </div>
+          <button id="btn-glossary-close" class="btn-secondary" type="button">Close</button>
+        </div>
+        <div id="glossary-list" class="glossary-list"></div>
+      </div>
+    </div>
+
+    <!-- Courtroom Sign-Off / Stamp Victory Modal -->
+    <div id="signoff-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="signoff-title">
+      <div class="modal-card signoff-card">
+        <div class="signoff-canvas-wrap">
+          <canvas id="stamp-canvas" width="560" height="270" aria-label="Judge Approval Stamp Animation"></canvas>
+        </div>
+        <div class="signoff-content">
+          <h3 id="signoff-title" class="signoff-title">Model Cleared for Deployment!</h3>
+          <p id="signoff-summary" class="signoff-summary"></p>
+          <div id="signoff-stats" class="signoff-stats"></div>
+          <div class="signoff-actions">
+            <button id="btn-signoff-next" class="btn-primary" type="button">Next Case</button>
+            <button id="btn-signoff-replay" class="btn-secondary" type="button">Review Desk</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
