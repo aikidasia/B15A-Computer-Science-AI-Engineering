@@ -1,0 +1,921 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Prism Pulse Backbone — Fiber Optics &amp; Total Internal Reflection</title>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-obsidian: #050a14;
+      --glass-panel: rgba(8, 17, 34, 0.84);
+      --glass-panel-strong: rgba(7, 15, 30, 0.94);
+      --glass-border: rgba(96, 212, 255, 0.28);
+      --glass-border-bright: rgba(120, 232, 255, 0.62);
+      --text-main: #eef7ff;
+      --text-muted: #9ab8d6;
+      --accent-cyan: #38e8ff;
+      --accent-gold: #ffd166;
+      --accent-emerald: #34f5a8;
+      --accent-danger: #ff5d73;
+      --rainbow-grad: linear-gradient(90deg, #ff4d6d, #ff9f1c, #ffe66d, #2ec4b6, #38e8ff, #7b61ff, #e040fb);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-obsidian);
+      color: var(--text-main);
+      font-family: 'ChakraPetch', system-ui, sans-serif;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100vw;
+      height: 100dvh;
+      touch-action: none;
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+    }
+
+    /* Overlay root */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    /* Title Screen Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 45%, rgba(8, 22, 46, 0.52) 0%, rgba(4, 9, 20, 0.86) 100%);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      padding: 20px;
+      transition: opacity 0.35s ease;
+    }
+
+    #title-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .title-card {
+      max-width: 600px;
+      width: 100%;
+      background: linear-gradient(160deg, rgba(10, 22, 44, 0.92), rgba(5, 11, 24, 0.95));
+      border: 1.5px solid var(--glass-border-bright);
+      border-radius: 20px;
+      padding: 30px 32px 26px;
+      text-align: center;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72), 0 0 40px rgba(56, 232, 255, 0.16);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .title-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: var(--rainbow-grad);
+    }
+
+    .title-eyebrow {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--accent-cyan);
+      margin-bottom: 10px;
+    }
+
+    .title-heading {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 5vw, 44px);
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: 0.5px;
+      background: linear-gradient(90deg, #ffffff 0%, #8bf3ff 45%, #ffd166 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 4px 20px rgba(56, 232, 255, 0.25);
+    }
+
+    .title-subtitle {
+      margin: 0 auto 20px;
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--text-muted);
+      max-width: 490px;
+    }
+
+    .title-pillars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 24px;
+      text-align: left;
+    }
+
+    .pillar-chip {
+      background: rgba(20, 40, 74, 0.55);
+      border: 1px solid rgba(96, 212, 255, 0.22);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .pillar-chip strong {
+      display: block;
+      font-size: 13px;
+      color: var(--text-main);
+      margin-bottom: 3px;
+    }
+
+    .pillar-chip span {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.3;
+    }
+
+    .title-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #00c4ff 0%, #5b5bff 55%, #d946ef 100%);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 12px;
+      padding: 13px 26px;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      min-height: 46px;
+      box-shadow: 0 0 24px rgba(56, 232, 255, 0.35);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+    }
+
+    .btn-primary:hover, .btn-primary:focus-visible {
+      transform: translateY(-1px);
+      filter: brightness(1.1);
+      box-shadow: 0 0 32px rgba(56, 232, 255, 0.55);
+      outline: none;
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .btn-secondary {
+      background: rgba(15, 32, 60, 0.85);
+      color: var(--text-main);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 12px 20px;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 46px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-secondary:hover, .btn-secondary:focus-visible {
+      background: rgba(24, 52, 92, 0.92);
+      border-color: var(--accent-cyan);
+      outline: none;
+    }
+
+    /* Top HUD Bar */
+    #top-hud {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      transition: opacity 0.25s ease;
+    }
+
+    #top-hud.hidden, #bottom-dock.hidden, #tutorial-banner.hidden {
+      display: none !important;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      background: var(--glass-panel);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 7px 12px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+    }
+
+    .mission-select {
+      background: transparent;
+      border: none;
+      color: var(--text-main);
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      outline: none;
+      padding-right: 4px;
+    }
+
+    .mission-select option {
+      background: #091426;
+      color: #eef7ff;
+    }
+
+    .stat-block {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      color: var(--text-muted);
+    }
+
+    .stat-value {
+      font-family: 'SpaceMono', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent-cyan);
+    }
+
+    .stat-value.good { color: var(--accent-emerald); }
+    .stat-value.warn { color: var(--accent-gold); }
+    .stat-value.bad { color: var(--accent-danger); }
+
+    .icon-btn {
+      background: var(--glass-panel);
+      color: var(--text-main);
+      border: 1px solid var(--glass-border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      min-height: 40px;
+      min-width: 40px;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      backdrop-filter: blur(8px);
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .icon-btn:hover, .icon-btn:focus-visible {
+      border-color: var(--accent-cyan);
+      background: rgba(20, 42, 76, 0.9);
+      outline: none;
+    }
+
+    /* Guided Tutorial Banner */
+    #tutorial-banner {
+      align-self: center;
+      max-width: 720px;
+      width: 100%;
+      margin: 6px auto 0;
+      background: linear-gradient(135deg, rgba(10, 26, 52, 0.92), rgba(14, 22, 48, 0.92));
+      border: 1.5px solid var(--accent-cyan);
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55), 0 0 18px rgba(56, 232, 255, 0.2);
+    }
+
+    .tut-content {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .tut-step-tag {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      color: var(--accent-gold);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .tut-text {
+      font-size: 14px;
+      line-height: 1.35;
+      color: var(--text-main);
+    }
+
+    .tut-skip {
+      background: transparent;
+      border: 1px solid rgba(154, 184, 214, 0.35);
+      color: var(--text-muted);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      min-height: 36px;
+    }
+
+    .tut-skip:hover {
+      color: var(--text-main);
+      border-color: var(--accent-cyan);
+    }
+
+    /* Bottom Engineering Control Dock */
+    #bottom-dock {
+      width: 100%;
+      max-width: 1080px;
+      margin: 0 auto;
+      background: var(--glass-panel-strong);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 10px 14px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6);
+      display: grid;
+      grid-template-columns: 1.15fr 1.15fr 0.95fr 1.05fr auto;
+      align-items: center;
+      gap: 12px;
+      position: relative;
+    }
+
+    #bottom-dock::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 16px;
+      right: 16px;
+      height: 2px;
+      background: var(--rainbow-grad);
+      opacity: 0.65;
+      border-radius: 2px;
+    }
+
+    .control-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .control-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .control-header .val {
+      font-family: 'SpaceMono', monospace;
+      font-size: 13px;
+      color: var(--accent-cyan);
+    }
+
+    input[type="range"].optics-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(56, 232, 255, 0.2);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].optics-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ffffff, #38e8ff);
+      border: 2px solid #081428;
+      box-shadow: 0 0 10px rgba(56, 232, 255, 0.8);
+      cursor: grab;
+    }
+
+    input[type="range"].optics-slider.cladding-slider::-webkit-slider-thumb {
+      background: radial-gradient(circle at 35% 35%, #ffffff, #a78bfa);
+      box-shadow: 0 0 10px rgba(167, 139, 250, 0.8);
+    }
+
+    .angle-box {
+      background: rgba(12, 28, 54, 0.72);
+      border: 1px solid rgba(96, 212, 255, 0.25);
+      border-radius: 10px;
+      padding: 6px 10px;
+      text-align: center;
+    }
+
+    .angle-value {
+      font-family: 'SpaceMono', monospace;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--accent-emerald);
+      line-height: 1.15;
+    }
+
+    .angle-status {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+    }
+
+    .channel-pills {
+      display: flex;
+      gap: 4px;
+    }
+
+    .ch-btn {
+      flex: 1;
+      background: rgba(16, 34, 64, 0.8);
+      color: var(--text-muted);
+      border: 1px solid rgba(96, 212, 255, 0.24);
+      border-radius: 8px;
+      padding: 6px 4px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 36px;
+      transition: all 0.15s ease;
+    }
+
+    .ch-btn.active {
+      background: linear-gradient(135deg, rgba(56, 232, 255, 0.28), rgba(217, 70, 239, 0.28));
+      color: #ffffff;
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 12px rgba(56, 232, 255, 0.35);
+    }
+
+    .burst-btn {
+      background: linear-gradient(135deg, #00d2ff 0%, #6c5ce7 55%, #ff4d94 100%);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      border-radius: 12px;
+      padding: 10px 18px;
+      min-height: 48px;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 0 20px rgba(56, 232, 255, 0.42);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    .burst-btn:hover {
+      filter: brightness(1.12);
+      transform: translateY(-1px);
+    }
+
+    .burst-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Concept / Field Guide Modal */
+    #concept-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(3, 8, 18, 0.72);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    #concept-modal.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      max-width: 560px;
+      width: 100%;
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: linear-gradient(160deg, rgba(11, 24, 48, 0.97), rgba(6, 13, 28, 0.98));
+      border: 1.5px solid var(--accent-cyan);
+      border-radius: 18px;
+      padding: 22px 24px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75), 0 0 32px rgba(56, 232, 255, 0.2);
+    }
+
+    .modal-badge {
+      display: inline-block;
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--accent-gold);
+      background: rgba(255, 209, 102, 0.12);
+      border: 1px solid rgba(255, 209, 102, 0.35);
+      border-radius: 999px;
+      padding: 3px 10px;
+      margin-bottom: 10px;
+    }
+
+    .modal-title {
+      margin: 0 0 8px;
+      font-size: 24px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .modal-lead {
+      margin: 0 0 14px;
+      font-size: 15px;
+      line-height: 1.5;
+      color: #d7ecff;
+    }
+
+    .modal-section {
+      background: rgba(18, 36, 68, 0.55);
+      border: 1px solid rgba(96, 212, 255, 0.2);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+
+    .modal-section h4 {
+      margin: 0 0 4px;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--accent-cyan);
+    }
+
+    .modal-section p {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+
+    .modal-formula {
+      font-family: 'SpaceMono', monospace;
+      font-size: 13px;
+      color: var(--accent-emerald);
+      background: rgba(0, 0, 0, 0.35);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-top: 8px;
+    }
+
+    .guide-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .guide-tab {
+      background: rgba(16, 34, 64, 0.7);
+      border: 1px solid rgba(96, 212, 255, 0.25);
+      color: var(--text-muted);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-family: 'ChakraPetch', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .guide-tab.active {
+      background: rgba(56, 232, 255, 0.22);
+      color: #ffffff;
+      border-color: var(--accent-cyan);
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    /* Mission Complete Toast */
+    #mission-toast {
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      background: linear-gradient(135deg, rgba(10, 38, 42, 0.95), rgba(10, 22, 48, 0.96));
+      border: 1.5px solid var(--accent-emerald);
+      border-radius: 14px;
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65), 0 0 24px rgba(52, 245, 168, 0.28);
+      max-width: 92vw;
+    }
+
+    #mission-toast.hidden {
+      display: none;
+    }
+
+    /* Responsive adjustments for editor pane (~820px) & mobile (390x844 / 844x390) */
+    @media (max-width: 900px) {
+      #bottom-dock {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px 10px;
+        padding: 8px 10px;
+      }
+      .burst-cell {
+        grid-column: 1 / -1;
+      }
+      .burst-btn {
+        width: 100%;
+      }
+      .title-pillars {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-height: 460px) {
+      /* Landscape phone: keep top and bottom sleek so the ocean fiber has maximum room */
+      #ui-layer {
+        padding: 6px 10px;
+      }
+      .hud-pill {
+        padding: 4px 8px;
+        gap: 6px;
+      }
+      .icon-btn {
+        min-height: 36px;
+        padding: 4px 8px;
+        font-size: 12px;
+      }
+      #tutorial-banner {
+        padding: 6px 10px;
+        margin-top: 4px;
+      }
+      .tut-text {
+        font-size: 12px;
+      }
+      #bottom-dock {
+        grid-template-columns: 1fr 1fr 0.85fr 0.95fr auto;
+        padding: 6px 10px;
+        gap: 8px;
+      }
+      .burst-cell {
+        grid-column: auto;
+      }
+      .burst-btn {
+        min-height: 40px;
+        padding: 6px 12px;
+        font-size: 13px;
+      }
+      .title-card {
+        padding: 16px 20px;
+      }
+      .title-pillars {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay">
+    <div class="title-card interactive">
+      <div class="title-eyebrow">Photonics Engineering Lab</div>
+      <h1 class="title-heading">PRISM PULSE BACKBONE</h1>
+      <p class="title-subtitle">
+        Bounce rainbow laser pulses through hair-thin ocean glass fibers using Total Internal Reflection and 64-channel Wavelength-Division Multiplexing to light up distant coastal cities.
+      </p>
+      <div class="title-pillars">
+        <div class="pillar-chip">
+          <strong>1. Trap the Light</strong>
+          <span>Tune Core &amp; Cladding glass indices past the Critical Angle.</span>
+        </div>
+        <div class="pillar-chip">
+          <strong>2. Smooth the Bends</strong>
+          <span>Drag ocean cable points so light never leaks at sharp kinks.</span>
+        </div>
+        <div class="pillar-chip">
+          <strong>3. Multiplex 64 Colors</strong>
+          <span>Align the Filter Prism &amp; boost beams at the ocean Repeater.</span>
+        </div>
+      </div>
+      <div class="title-actions">
+        <button id="btn-start-mission" class="btn-primary">Start Guided Mission</button>
+        <button id="btn-start-sandbox" class="btn-secondary">Free Sandbox</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main HUD Overlay -->
+  <div id="ui-layer">
+    <div>
+      <div id="top-hud" class="hidden">
+        <div class="hud-group">
+          <div class="hud-pill interactive">
+            <select id="mission-select" class="mission-select" aria-label="Select Mission">
+              <option value="0">Mission 1: Trap the Light (TIR)</option>
+              <option value="1">Mission 2: Smooth Cable Bends</option>
+              <option value="2">Mission 3: Rainbow Prism (WDM)</option>
+              <option value="3">Mission 4: 64-Ch Ocean Backbone</option>
+              <option value="4">Free Sandbox Lab</option>
+            </select>
+          </div>
+          <div class="hud-pill">
+            <div class="stat-block">
+              <span class="stat-label">Throughput</span>
+              <span id="hud-throughput" class="stat-value">0.0 Tbps</span>
+            </div>
+            <div class="stat-block">
+              <span class="stat-label">Signal</span>
+              <span id="hud-signal" class="stat-value">0%</span>
+            </div>
+            <div class="stat-block">
+              <span class="stat-label">Cities Lit</span>
+              <span id="hud-cities" class="stat-value">0 / 3</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-group">
+          <button id="btn-guide" class="icon-btn interactive" title="Open Optics Field Guide">Guide</button>
+          <button id="btn-reset" class="icon-btn interactive" title="Reset Mission">Reset</button>
+          <button id="btn-mute" class="icon-btn interactive" title="Toggle Audio">Sound: On</button>
+        </div>
+      </div>
+
+      <!-- Guided Tutorial Strip -->
+      <div id="tutorial-banner" class="interactive hidden">
+        <div class="tut-content">
+          <span id="tut-step-tag" class="tut-step-tag">Step 1 of 4 • Refractive Index</span>
+          <span id="tut-text" class="tut-text">Raise Core Index (n1) higher than Cladding Index (n2) so light bounces cleanly inside the glass!</span>
+        </div>
+        <button id="btn-tut-skip" class="tut-skip">Hide Tips</button>
+      </div>
+    </div>
+
+    <!-- Mission Complete Toast -->
+    <div id="mission-toast" class="interactive hidden">
+      <div>
+        <div id="toast-title" style="font-weight:700; color:#34f5a8; font-size:15px;">Link Established!</div>
+        <div id="toast-desc" style="font-size:13px; color:#d7ecff;">Data burst reached the coastal hub cleanly.</div>
+      </div>
+      <button id="btn-next-mission" class="btn-primary" style="padding:8px 16px; font-size:14px; min-height:40px;">Next Mission</button>
+    </div>
+
+    <!-- Bottom Engineering Control Dock -->
+    <div id="bottom-dock" class="interactive hidden">
+      <div class="control-cell">
+        <div class="control-header">
+          <span>Core Glass (n₁)</span>
+          <span id="val-ncore" class="val">1.52</span>
+        </div>
+        <input id="slider-ncore" class="optics-slider" type="range" min="1.30" max="1.75" step="0.01" value="1.52" aria-label="Core Refractive Index">
+      </div>
+
+      <div class="control-cell">
+        <div class="control-header">
+          <span>Cladding Glass (n₂)</span>
+          <span id="val-nclad" class="val">1.44</span>
+        </div>
+        <input id="slider-nclad" class="optics-slider cladding-slider" type="range" min="1.25" max="1.70" step="0.01" value="1.44" aria-label="Cladding Refractive Index">
+      </div>
+
+      <div class="control-cell">
+        <div class="angle-box">
+          <div style="font-size:10px; color:#9ab8d6; text-transform:uppercase; letter-spacing:0.7px;">Critical Angle θc</div>
+          <div id="val-critical" class="angle-value">71.3°</div>
+          <div id="val-tir-status" class="angle-status" style="color:#34f5a8;">TIR Locked</div>
+        </div>
+      </div>
+
+      <div class="control-cell">
+        <div class="control-header">
+          <span>WDM Channels</span>
+          <span id="val-channels" class="val">8 Colors</span>
+        </div>
+        <div class="channel-pills" role="group" aria-label="WDM Channels">
+          <button class="ch-btn" data-ch="1">1</button>
+          <button class="ch-btn active" data-ch="8">8</button>
+          <button class="ch-btn" data-ch="16">16</button>
+          <button class="ch-btn" data-ch="64">64</button>
+        </div>
+      </div>
+
+      <div class="control-cell burst-cell">
+        <button id="btn-send-burst" class="burst-btn">Send Data Burst</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Concept Explanation & Field Guide Modal -->
+  <div id="concept-modal" class="hidden">
+    <div class="modal-card interactive">
+      <div id="guide-tabs" class="guide-tabs hidden"></div>
+      <div id="modal-badge" class="modal-badge">New Concept Unlocked</div>
+      <h2 id="modal-title" class="modal-title">Total Internal Reflection</h2>
+      <p id="modal-lead" class="modal-lead"></p>
+      <div class="modal-section">
+        <h4>How It Works</h4>
+        <p id="modal-how"></p>
+        <div id="modal-formula" class="modal-formula"></div>
+      </div>
+      <div class="modal-section">
+        <h4>Real-World Engineering</h4>
+        <p id="modal-realworld"></p>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-modal-close" class="btn-primary" style="padding:10px 22px; font-size:15px;">Got It!</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

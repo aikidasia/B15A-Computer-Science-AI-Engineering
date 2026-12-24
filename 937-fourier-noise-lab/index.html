@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="pillowfort:mobile-ready" content="any">
+    <title>Fourier Noise Lab — Signal Processing &amp; Noise-Canceling Lab</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <div id="app-root">
+      <!-- Main Dual-Oscilloscope Audio Lab -->
+      <div id="lab-shell" class="is-behind-title">
+        <!-- Top Header Bar -->
+        <header class="lab-header">
+          <div class="brand-group">
+            <span class="brand-dot" aria-hidden="true"></span>
+            <span class="brand-title">FOURIER NOISE LAB</span>
+          </div>
+
+          <nav id="mission-strip" class="mission-strip" aria-label="Lab Missions"></nav>
+
+          <div class="header-controls">
+            <div id="view-mode-group" class="segmented-group" role="group" aria-label="Oscilloscope View">
+              <button type="button" id="view-dual" class="seg-btn is-active">DUAL</button>
+              <button type="button" id="view-time" class="seg-btn">TIME</button>
+              <button type="button" id="view-freq" class="seg-btn">FREQ</button>
+            </div>
+            <button type="button" id="btn-monitor" class="util-btn is-on">Audio: ON</button>
+            <button type="button" id="btn-glossary" class="util-btn">Glossary</button>
+            <button type="button" id="btn-hint" class="util-btn">Hint</button>
+            <button type="button" id="btn-reset-knobs" class="util-btn">Reset</button>
+            <button type="button" id="btn-mute" class="util-btn">Sound</button>
+          </div>
+        </header>
+
+        <!-- Mission Briefing & Live Telemetry Metrics -->
+        <section id="metrics-bar" class="status-strip">
+          <div class="briefing-col">
+            <div class="briefing-top">
+              <span id="briefing-title">Mission 1: Studio 60 Hz Power Hum</span>
+              <span id="briefing-context">Recording Studio</span>
+            </div>
+            <div id="briefing-text">
+              Enable Notch Filter, tune near 60 Hz, and keep Q narrow to protect the melody.
+            </div>
+          </div>
+
+          <div class="metrics-col">
+            <div class="metric-box">
+              <div class="metric-head">
+                <span>Clarity</span>
+                <span id="metric-clarity-val" class="metric-val">0%</span>
+              </div>
+              <div class="meter-track">
+                <div id="metric-clarity-bar" class="meter-fill"></div>
+              </div>
+            </div>
+
+            <div class="metric-box">
+              <div class="metric-head">
+                <span>Integrity</span>
+                <span id="metric-integrity-val" class="metric-val">100%</span>
+              </div>
+              <div class="meter-track">
+                <div id="metric-integrity-bar" class="meter-fill"></div>
+              </div>
+            </div>
+
+            <div class="metric-box">
+              <div class="metric-head">
+                <span>Noise Cut</span>
+                <span id="metric-noisecut-val" class="metric-val">-0.0 dB</span>
+              </div>
+              <div class="meter-track">
+                <div id="lock-progress-fill" class="meter-fill"></div>
+              </div>
+            </div>
+
+            <div class="lock-box">
+              <div id="lock-status-label" data-state="idle">TARGET: ≥85% CLARITY</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Interactive Tutorial Coach Banner -->
+        <div id="tutorial-bar" class="tutorial-bar hidden" role="status"></div>
+
+        <!-- Over-Cut Signal Distortion Warning -->
+        <div id="overcut-warning" class="overcut-warning hidden" role="alert">
+          ⚠ SIGNAL OVER-CUT! Crackling distortion detected — widen your filter band or increase Notch Q!
+        </div>
+
+        <!-- Luminous Dual-Oscilloscope Canvas -->
+        <main class="scope-stage">
+          <canvas id="oscilloscope-canvas"></canvas>
+          <div id="hint-toast" class="hint-toast hidden" role="status"></div>
+        </main>
+
+        <!-- Virtual Rotary Knob & Switch DSP Console -->
+        <section class="control-rack" aria-label="Signal Processing Controls">
+          <!-- Notch Filter Module -->
+          <div id="module-notch" class="dsp-module" style="--module-accent: #facc15">
+            <div class="module-header">
+              <div>
+                <div class="module-title">NOTCH FILTER</div>
+                <div class="module-tag">Surgical 60 Hz Hum Cut</div>
+              </div>
+              <button type="button" id="toggle-notch" class="power-toggle" aria-pressed="false">
+                BYPASS
+              </button>
+            </div>
+            <div id="knobs-notch" class="knobs-row"></div>
+          </div>
+
+          <!-- Low-Pass Filter Module -->
+          <div id="module-lowpass" class="dsp-module" style="--module-accent: #a855f7">
+            <div class="module-header">
+              <div>
+                <div class="module-title">LOW-PASS FILTER</div>
+                <div class="module-tag">Blocks High-Freq Hiss</div>
+              </div>
+              <button type="button" id="toggle-lowpass" class="power-toggle" aria-pressed="false">
+                BYPASS
+              </button>
+            </div>
+            <div id="knobs-lowpass" class="knobs-row"></div>
+          </div>
+
+          <!-- High-Pass Filter Module -->
+          <div id="module-highpass" class="dsp-module" style="--module-accent: #38bdf8">
+            <div class="module-header">
+              <div>
+                <div class="module-title">HIGH-PASS FILTER</div>
+                <div class="module-tag">Blocks Low Rumble</div>
+              </div>
+              <button type="button" id="toggle-highpass" class="power-toggle" aria-pressed="false">
+                BYPASS
+              </button>
+            </div>
+            <div id="knobs-highpass" class="knobs-row"></div>
+          </div>
+
+          <!-- Active Noise Cancellation (Phase Inversion) Module -->
+          <div id="module-anc" class="dsp-module" style="--module-accent: #22d3ee">
+            <div class="module-header">
+              <div>
+                <div class="module-title">ANTI-NOISE (ANC)</div>
+                <div class="module-tag">180° Phase Inversion</div>
+              </div>
+              <button type="button" id="toggle-anc" class="power-toggle" aria-pressed="false">
+                BYPASS
+              </button>
+            </div>
+            <div id="knobs-anc" class="knobs-row"></div>
+            <button type="button" id="btn-anc-invert" class="anc-quick-btn">
+              Quick Invert 180°
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <!-- Title Overlay (Rendered over live animated oscilloscope) -->
+      <div id="title-overlay" class="title-overlay">
+        <div class="title-card">
+          <img src="assets/crest_badge.png" alt="Fourier Noise Lab Crest" class="title-badge-img">
+          <div class="title-eyebrow">INTERACTIVE K–12 AUDIO ENGINEERING LAB</div>
+          <h1 class="title-heading">Fourier Noise Lab</h1>
+          <p class="title-desc">
+            Every messy sound is a recipe of pure sine waves stacked together.
+            Run live Fourier Transforms, notch out 60 Hz power hum, and fire
+            inverted anti-noise waves to restore crystal-clear signals!
+          </p>
+          <div class="title-features">
+            <span class="feature-chip">Dual Time &amp; FFT Scopes</span>
+            <span class="feature-chip">Notch &amp; Bandpass Knobs</span>
+            <span class="feature-chip">180° Active Noise Canceling</span>
+            <span class="feature-chip">Digital Crest Certificates</span>
+          </div>
+          <button type="button" id="btn-start-lab" class="btn-primary">
+            Enter Signal Lab →
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script src="dist/bundle.js"></script>
+  </body>
+</html>

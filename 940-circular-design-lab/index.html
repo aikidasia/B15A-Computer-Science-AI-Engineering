@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Circular Design Lab — Environmental LCA Simulator</title>
+  <link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top HUD Bar -->
+    <header class="hud-bar">
+      <div class="hud-brand">
+        <div class="brand-title">Circular Design Lab</div>
+        <div class="rank-pill" id="rank-text">Junior Lab Analyst · 0 pts</div>
+      </div>
+
+      <nav class="audit-tabs" id="audit-tabs" aria-label="Product Audits"></nav>
+
+      <div class="hud-actions">
+        <button class="icon-btn" id="badges-btn" title="Carbon-Zero Milestone Badges">
+          🏅 <span id="badges-count">0/6</span>
+        </button>
+        <button class="icon-btn" id="glossary-btn" title="K-12 Vocabulary Glossary">📖 Glossary</button>
+        <button class="icon-btn" id="help-tutorial-btn" title="Replay Lab Guide">❓</button>
+        <button class="icon-btn" id="mute-btn" title="Toggle Audio">🔊 Audio</button>
+      </div>
+    </header>
+
+    <!-- Interactive Introductory Tutorial Wizard (in-flow so zero HUD overlap!) -->
+    <div class="tutorial-dock hidden" id="tutorial-dock" role="region" aria-label="Interactive Tutorial">
+      <img class="mascot-avatar" src="assets/sprites/engineer_mascot.png" alt="Sustainability Engineer Guide">
+      <div class="tutorial-content">
+        <div class="tutorial-step-label" id="tutorial-step-label">Lab Guide · Step 1 of 4</div>
+        <h3 class="tutorial-title" id="tutorial-title">Welcome to Circular Design Lab!</h3>
+        <p class="tutorial-body" id="tutorial-body"></p>
+        <p class="tutorial-hint" id="tutorial-hint"></p>
+      </div>
+      <div class="tutorial-actions">
+        <button class="primary-btn" id="tutorial-next-btn">Next →</button>
+        <button class="secondary-btn" id="tutorial-prev-btn">← Back</button>
+        <button class="secondary-btn" id="tutorial-skip-btn">Skip</button>
+      </div>
+    </div>
+
+    <!-- Main Lab Workspace -->
+    <main class="lab-main">
+      <!-- Left: Interactive Canvas (Lifecycle Wheel + Balance Scale) + Live Footprint Bars -->
+      <section class="stage-column">
+        <div class="canvas-card">
+          <canvas id="lab-canvas"></canvas>
+          <div class="question-ribbon" id="question-ribbon">
+            How many reuses does a Cotton Tote need to beat Paper and Plastic?
+          </div>
+          <div class="depletion-banner" id="depletion-banner" role="alert">
+            <span>⚠️ Water Depletion Warning! Heavy virgin extraction (−15 pts penalty)</span>
+            <span>Slide Stage 1 ↑</span>
+          </div>
+        </div>
+
+        <div class="footprint-strip" id="footprint-strip" aria-label="Live Footprint Bars"></div>
+      </section>
+
+      <!-- Right: 5-Stage Interactive Audit Inspector -->
+      <aside class="inspector-card">
+        <div class="stage-tabs" id="stage-tabs" role="tablist"></div>
+        <div class="inspector-body" id="inspector-body"></div>
+        <div class="inspector-footer">
+          <button class="secondary-btn" id="compare-btn">Swap Scale Product</button>
+          <button class="primary-btn" id="next-stage-btn">Next Stage →</button>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Title Overlay (floats over live animated Canvas) -->
+  <div class="overlay-backdrop" id="title-overlay">
+    <div class="title-card">
+      <div class="title-sprites">
+        <img src="assets/sprites/cotton_tote.png" alt="Reusable Cotton Tote">
+        <img src="assets/sprites/paper_bag.png" alt="Recycled Paper Bag">
+        <img src="assets/sprites/plastic_bag.png" alt="Thin Plastic Bag">
+      </div>
+      <div class="title-kicker">Cradle-to-Cradle LCA Studio</div>
+      <h1 class="title-heading">Circular Design Lab</h1>
+      <p class="title-sub">
+        Is a reusable cotton tote always greener than paper or plastic? Audit raw materials, factory power grids,
+        shipping, reuse counts, and modular recycling to tip the Balance Scale!
+      </p>
+      <div class="title-cta-row">
+        <button class="primary-btn cta-large" id="start-lab-btn">Start Lab Audit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contextual Concept Pop-Up Dialogue -->
+  <div class="overlay-backdrop hidden" id="concept-modal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="concept-hero">
+        <img class="mascot-avatar" src="assets/sprites/engineer_mascot.png" alt="Sustainability Engineer Guide">
+        <div>
+          <span class="stage-tag" id="concept-badge">Concept Unlocked</span>
+          <h2 class="modal-title" id="concept-title" style="margin-top:4px;">Embodied Carbon</h2>
+        </div>
+      </div>
+      <p class="stage-desc" id="concept-body" style="font-size:14px;color:#24322b;"></p>
+      <div class="takeaway-box" id="concept-takeaway"></div>
+      <div style="display:flex;justify-content:flex-end;">
+        <button class="primary-btn" id="concept-ok-btn">Got it!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Accessible Vocabulary Glossary Modal -->
+  <div class="overlay-backdrop hidden" id="glossary-modal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title">📖 Circular Design Glossary</h2>
+        <button class="secondary-btn" id="close-glossary-btn">Close</button>
+      </div>
+      <div class="modal-scroll" id="glossary-list"></div>
+    </div>
+  </div>
+
+  <!-- Carbon-Zero Milestone Badges Modal -->
+  <div class="overlay-backdrop hidden" id="badges-modal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title">🏅 Carbon-Zero Milestone Badges</h2>
+        <button class="secondary-btn" id="close-badges-btn">Close</button>
+      </div>
+      <div class="modal-scroll">
+        <div class="badges-grid" id="badges-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Milestone Toast -->
+  <div class="badge-toast" id="badge-toast" role="status" aria-live="polite"></div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

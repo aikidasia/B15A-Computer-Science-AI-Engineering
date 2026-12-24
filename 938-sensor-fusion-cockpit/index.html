@@ -1,0 +1,984 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Sensor Fusion Cockpit</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #090f1c;
+      --panel-bg: rgba(11, 18, 34, 0.88);
+      --panel-border: rgba(56, 189, 248, 0.28);
+      --text-main: #f1f5f9;
+      --text-dim: #94a3b8;
+      --cyan: #38bdf8;
+      --amber: #fbbf24;
+      --emerald: #34d399;
+      --violet: #c084fc;
+      --danger: #f87171;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', system-ui, sans-serif;
+      user-select: none;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ---------- TITLE OVERLAY ---------- */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at center, rgba(9, 15, 28, 0.28) 0%, rgba(9, 15, 28, 0.72) 82%);
+    }
+
+    .title-card {
+      width: min(560px, 100%);
+      background: rgba(11, 18, 34, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      border-radius: 18px;
+      padding: 28px 26px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65), 0 0 36px rgba(56, 189, 248, 0.14);
+    }
+
+    .title-kicker {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      color: var(--cyan);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .title-card h1 {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 5vw, 42px);
+      line-height: 1.08;
+      letter-spacing: 0.03em;
+      color: #ffffff;
+      text-shadow: 0 0 24px rgba(56, 189, 248, 0.35);
+    }
+
+    .title-subtitle {
+      margin: 0 auto 18px;
+      font-size: 15px;
+      line-height: 1.48;
+      color: #cbd5e1;
+      max-width: 470px;
+    }
+
+    .sensor-pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+
+    .sensor-pill {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid currentColor;
+      background: rgba(15, 23, 42, 0.75);
+    }
+
+    .btn-primary {
+      appearance: none;
+      border: none;
+      cursor: pointer;
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 17px;
+      letter-spacing: 0.06em;
+      color: #06121f;
+      background: linear-gradient(135deg, #38bdf8 0%, #34d399 100%);
+      padding: 14px 30px;
+      min-height: 48px;
+      border-radius: 12px;
+      box-shadow: 0 6px 24px rgba(56, 189, 248, 0.38);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .btn-primary:hover, .btn-primary:focus-visible {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 30px rgba(56, 189, 248, 0.55);
+      outline: 2px solid #ffffff;
+      outline-offset: 2px;
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px);
+    }
+
+    .btn-secondary {
+      appearance: none;
+      cursor: pointer;
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--text-main);
+      background: rgba(30, 41, 59, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      padding: 10px 16px;
+      min-height: 44px;
+      border-radius: 10px;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--cyan);
+      color: #ffffff;
+    }
+
+    /* ---------- IN-GAME HUD ---------- */
+    #hud-root {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding:
+        max(10px, env(safe-area-inset-top))
+        max(12px, env(safe-area-inset-right))
+        max(10px, env(safe-area-inset-bottom))
+        max(12px, env(safe-area-inset-left));
+    }
+
+    /* Top Telemetry Bar */
+    .hud-top {
+      pointer-events: auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 8px 12px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .hud-top-left {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .weather-badge {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+      white-space: nowrap;
+    }
+    .weather-badge[data-weather="rain"] { border-color: #60a5fa; color: #93c5fd; background: rgba(59, 130, 246, 0.18); }
+    .weather-badge[data-weather="fog"] { border-color: #cbd5e1; color: #e2e8f0; background: rgba(148, 163, 184, 0.22); }
+    .weather-badge[data-weather="blizzard"] { border-color: #a5f3fc; color: #cffafe; background: rgba(34, 211, 238, 0.2); }
+
+    .scenario-tabs {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .scenario-tab {
+      appearance: none;
+      cursor: pointer;
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 5px 9px;
+      min-height: 32px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(15, 23, 42, 0.72);
+      color: var(--text-dim);
+      white-space: nowrap;
+    }
+
+    .scenario-tab.is-active {
+      border-color: var(--cyan);
+      color: #ffffff;
+      background: rgba(56, 189, 248, 0.22);
+    }
+
+    .hud-meters {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .meter-box {
+      min-width: 108px;
+    }
+
+    .meter-label-row {
+      display: flex;
+      justify-content: space-between;
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      color: #cbd5e1;
+      margin-bottom: 3px;
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(51, 65, 85, 0.85);
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      transition: width 0.16s ease, background 0.2s ease;
+    }
+
+    .hud-top-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      padding: 5px 9px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      color: #e2e8f0;
+      white-space: nowrap;
+    }
+    .status-pill[data-status="phantom-brake"] { border-color: var(--danger); color: var(--danger); background: rgba(239, 68, 68, 0.18); }
+    .status-pill[data-status="near-miss"] { border-color: #fb923c; color: #fdba74; background: rgba(249, 115, 22, 0.2); }
+    .status-pill[data-status="yielding"] { border-color: var(--cyan); color: var(--cyan); }
+
+    .hud-btn {
+      appearance: none;
+      cursor: pointer;
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 6px 11px;
+      min-height: 36px;
+      border-radius: 8px;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      background: rgba(15, 23, 42, 0.88);
+      color: #e2e8f0;
+      white-space: nowrap;
+    }
+    .hud-btn:hover { border-color: var(--cyan); color: #ffffff; }
+    .hud-btn.is-muted { opacity: 0.65; border-color: rgba(148, 163, 184, 0.3); }
+
+    /* Middle Floating Zone (Tutorial Banner + Alert Toast) anchored below top HUD */
+    .hud-mid {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+      margin-top: 8px;
+      margin-bottom: auto;
+    }
+
+    #tutorial-banner {
+      pointer-events: auto;
+      width: min(560px, 100%);
+      background: rgba(11, 20, 38, 0.94);
+      border: 1.5px solid var(--cyan);
+      border-radius: 12px;
+      padding: 10px 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), 0 0 20px rgba(56, 189, 248, 0.22);
+    }
+
+    .tut-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .tut-header strong {
+      font-size: 15px;
+      color: var(--cyan);
+    }
+
+    .tut-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .tut-chip {
+      appearance: none;
+      cursor: pointer;
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(192, 132, 252, 0.55);
+      background: rgba(192, 132, 252, 0.16);
+      color: #e9d5ff;
+    }
+
+    .tut-skip {
+      appearance: none;
+      cursor: pointer;
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: transparent;
+      color: var(--text-dim);
+    }
+
+    #tutorial-step-body {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.38;
+      color: #e2e8f0;
+    }
+
+    .alert-toast {
+      max-width: min(480px, 95%);
+      padding: 9px 14px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1.5px solid var(--danger);
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    }
+    .alert-toast.alert-phantom { border-color: var(--danger); }
+    .alert-toast.alert-nearmiss { border-color: #fb923c; }
+    .alert-toast.alert-lock { border-color: var(--emerald); }
+
+    #alert-title {
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.04em;
+      margin-bottom: 2px;
+    }
+    .alert-phantom #alert-title { color: var(--danger); }
+    .alert-nearmiss #alert-title { color: #fdba74; }
+    .alert-lock #alert-title { color: var(--emerald); }
+
+    #alert-detail {
+      font-size: 13px;
+      color: #e2e8f0;
+    }
+
+    /* Bottom Sensor Fusion Control Deck */
+    .control-deck {
+      pointer-events: auto;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      padding: 10px 12px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    .sensor-card {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 12px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .sensor-card.is-tutorial-focus {
+      border-color: #ffffff;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.55), 0 0 20px rgba(56, 189, 248, 0.35);
+    }
+
+    .sensor-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .sensor-name {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.04em;
+    }
+
+    .sensor-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .sensor-val {
+      font-family: 'Space Mono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .sensor-sub-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .health-pill {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(52, 211, 153, 0.16);
+      color: #6ee7b7;
+      white-space: nowrap;
+    }
+    .health-pill[data-health="warn"] { background: rgba(251, 191, 36, 0.18); color: #fde68a; }
+    .health-pill[data-health="bad"] { background: rgba(248, 113, 113, 0.22); color: #fca5a5; }
+
+    .term-mini-btn {
+      appearance: none;
+      cursor: pointer;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      background: rgba(30, 41, 59, 0.9);
+      color: #cbd5e1;
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+    .term-mini-btn:hover { border-color: var(--cyan); color: #ffffff; }
+
+    /* Custom tactile range sliders */
+    .fusion-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 30px;
+      background: transparent;
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .fusion-slider::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(51, 65, 85, 0.9);
+    }
+
+    .fusion-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      margin-top: -7px;
+      background: var(--slider-color, var(--cyan));
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 10px var(--slider-color, var(--cyan));
+    }
+
+    .fusion-slider::-moz-range-track {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(51, 65, 85, 0.9);
+    }
+
+    .fusion-slider::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--slider-color, var(--cyan));
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 10px var(--slider-color, var(--cyan));
+    }
+
+    /* ---------- MODALS (BRIEFING, GLOSSARY, DEBRIEF) ---------- */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(5, 10, 20, 0.78);
+      backdrop-filter: blur(5px);
+    }
+
+    .modal-card {
+      width: min(580px, 100%);
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: #0d1629;
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+    }
+
+    .modal-kicker {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      color: var(--cyan);
+      letter-spacing: 0.1em;
+      margin-bottom: 6px;
+    }
+
+    .modal-card h2 {
+      margin: 0 0 10px;
+      font-size: 24px;
+      color: #ffffff;
+    }
+
+    .modal-body {
+      font-size: 15px;
+      line-height: 1.5;
+      color: #cbd5e1;
+      margin: 0 0 14px;
+    }
+
+    .info-callout {
+      background: rgba(30, 41, 59, 0.72);
+      border-left: 3px solid var(--emerald);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 14px;
+      color: #e2e8f0;
+    }
+
+    .info-callout.hint-callout {
+      border-left-color: var(--amber);
+    }
+
+    .modal-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    /* Glossary Grid */
+    .glossary-modal-card {
+      width: min(760px, 100%);
+    }
+
+    .glossary-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .glossary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+
+    .glossary-card {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .glossary-card.is-highlighted {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+    }
+
+    .glossary-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .glossary-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .glossary-head h3 {
+      margin: 0;
+      font-size: 16px;
+      color: #ffffff;
+    }
+
+    .glossary-def, .glossary-analogy, .glossary-tip {
+      margin: 0 0 6px;
+      font-size: 13.5px;
+      line-height: 1.42;
+      color: #cbd5e1;
+    }
+
+    .glossary-tip {
+      margin-bottom: 0;
+      color: #a5f3fc;
+    }
+
+    /* Debrief stats grid */
+    .debrief-stars {
+      font-size: 34px;
+      color: var(--amber);
+      letter-spacing: 6px;
+      margin-bottom: 12px;
+    }
+
+    .debrief-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .debrief-stat {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .debrief-stat span {
+      display: block;
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-bottom: 3px;
+    }
+
+    .debrief-stat strong {
+      font-size: 22px;
+      color: #ffffff;
+    }
+
+    /* ---------- RESPONSIVE MOBILE & NARROW VIEWPORTS ---------- */
+    @media (max-width: 860px) {
+      .control-deck {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 7px;
+        padding: 8px;
+      }
+      .sensor-card {
+        padding: 6px 8px;
+        gap: 3px;
+      }
+      .scenario-tabs {
+        display: none;
+      }
+      .meter-box {
+        min-width: 88px;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .hud-top {
+        padding: 6px 8px;
+        gap: 6px;
+      }
+      .status-pill {
+        display: none;
+      }
+      .sensor-name {
+        font-size: 13px;
+      }
+      .health-pill {
+        font-size: 9px;
+      }
+      #tutorial-banner {
+        padding: 8px 10px;
+      }
+      #tutorial-step-body {
+        font-size: 13px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- TITLE SCREEN OVERLAY -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-kicker">Autonomous Perception Lab</div>
+      <h1>SENSOR FUSION COCKPIT</h1>
+      <p class="title-subtitle">
+        Balance Camera, Radar, LiDAR, and a live Kalman Filter to guide a self-driving car safely through sun, rain, dense fog, and blizzard intersections—without phantom braking.
+      </p>
+      <div class="sensor-pill-row">
+        <span class="sensor-pill" style="color:#38bdf8">CAMERA: Color &amp; Boxes</span>
+        <span class="sensor-pill" style="color:#fbbf24">RADAR: Rain-Piercing Speed</span>
+        <span class="sensor-pill" style="color:#34d399">LIDAR: 3D Point Clouds</span>
+        <span class="sensor-pill" style="color:#c084fc">KALMAN: Fused Track</span>
+      </div>
+      <button id="btn-launch" class="btn-primary" type="button">LAUNCH COCKPIT</button>
+    </div>
+  </div>
+
+  <!-- IN-GAME HUD -->
+  <div id="hud-root" class="hidden">
+    <!-- Top Telemetry Bar -->
+    <div class="hud-top">
+      <div class="hud-top-left">
+        <span id="hud-weather" class="weather-badge" data-weather="sunny">CLEAR SUN</span>
+        <div id="scenario-tabs" class="scenario-tabs"></div>
+      </div>
+
+      <div class="hud-meters">
+        <div class="meter-box">
+          <div class="meter-label-row">
+            <span>SAFETY</span>
+            <strong id="hud-safety-val">100%</strong>
+          </div>
+          <div class="meter-track"><div id="hud-safety-fill" class="meter-fill"></div></div>
+        </div>
+        <div class="meter-box">
+          <div class="meter-label-row">
+            <span>EFFICIENCY</span>
+            <strong id="hud-eff-val">100%</strong>
+          </div>
+          <div class="meter-track"><div id="hud-eff-fill" class="meter-fill"></div></div>
+        </div>
+        <span id="hud-progress-val" class="status-pill">TUTORIAL</span>
+      </div>
+
+      <div class="hud-top-right">
+        <span id="hud-ego-status" class="status-pill" data-status="cruising">CRUISING • 33 km/h</span>
+        <button id="btn-glossary" class="hud-btn" type="button">? TERMS</button>
+        <button id="btn-mute" class="hud-btn" type="button">AUDIO: ON</button>
+      </div>
+    </div>
+
+    <!-- Middle Non-Blocking Banner Zone -->
+    <div class="hud-mid">
+      <div id="tutorial-banner" class="hidden">
+        <div class="tut-header">
+          <strong id="tutorial-step-title">Step 1 of 4: Camera Bounding Boxes</strong>
+          <div class="tut-actions">
+            <button id="btn-tutorial-term" class="tut-chip" type="button">? Explain Term</button>
+            <button id="btn-skip-tutorial" class="tut-skip" type="button">Skip</button>
+          </div>
+        </div>
+        <p id="tutorial-step-body"></p>
+      </div>
+
+      <div id="alert-toast" class="alert-toast hidden">
+        <div id="alert-title"></div>
+        <div id="alert-detail"></div>
+      </div>
+    </div>
+
+    <!-- Bottom Sensor Fusion Control Deck -->
+    <div class="control-deck">
+      <div id="card-camera" class="sensor-card">
+        <div class="sensor-card-head">
+          <span class="sensor-name"><span class="sensor-dot" style="background:#38bdf8"></span>CAMERA</span>
+          <span id="val-camera" class="sensor-val">15%</span>
+        </div>
+        <input id="sl-camera" class="fusion-slider" style="--slider-color:#38bdf8" type="range" min="0" max="100" value="15" aria-label="Camera confidence weight">
+        <div class="sensor-sub-row">
+          <span id="health-camera" class="health-pill" data-health="good">CRISP RGB</span>
+          <button class="term-mini-btn" type="button" data-open-term="bounding_box" title="What is a Camera Bounding Box?">?</button>
+        </div>
+      </div>
+
+      <div id="card-radar" class="sensor-card">
+        <div class="sensor-card-head">
+          <span class="sensor-name"><span class="sensor-dot" style="background:#fbbf24"></span>RADAR</span>
+          <span id="val-radar" class="sensor-val">10%</span>
+        </div>
+        <input id="sl-radar" class="fusion-slider" style="--slider-color:#fbbf24" type="range" min="0" max="100" value="10" aria-label="Radar confidence weight">
+        <div class="sensor-sub-row">
+          <span id="health-radar" class="health-pill" data-health="good">CLEAR DOPPLER</span>
+          <button class="term-mini-btn" type="button" data-open-term="doppler_radar" title="What is Doppler Radar?">?</button>
+        </div>
+      </div>
+
+      <div id="card-lidar" class="sensor-card">
+        <div class="sensor-card-head">
+          <span class="sensor-name"><span class="sensor-dot" style="background:#34d399"></span>LIDAR</span>
+          <span id="val-lidar" class="sensor-val">10%</span>
+        </div>
+        <input id="sl-lidar" class="fusion-slider" style="--slider-color:#34d399" type="range" min="0" max="100" value="10" aria-label="LiDAR confidence weight">
+        <div class="sensor-sub-row">
+          <span id="health-lidar" class="health-pill" data-health="good">HIGH-RES 3D</span>
+          <button class="term-mini-btn" type="button" data-open-term="point_cloud" title="What is a LiDAR Point Cloud?">?</button>
+        </div>
+      </div>
+
+      <div id="card-kalman" class="sensor-card">
+        <div class="sensor-card-head">
+          <span class="sensor-name"><span class="sensor-dot" style="background:#c084fc"></span>KALMAN</span>
+          <span id="val-kalman" class="sensor-val">25%</span>
+        </div>
+        <input id="sl-kalman" class="fusion-slider" style="--slider-color:#c084fc" type="range" min="0" max="100" value="25" aria-label="Kalman filter smoothing">
+        <div class="sensor-sub-row">
+          <span id="health-kalman" class="health-pill" data-health="good">TIGHT ±18px</span>
+          <button class="term-mini-btn" type="button" data-open-term="kalman_filter" title="What is a Kalman Filter?">?</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCENARIO BRIEFING MODAL -->
+  <div id="briefing-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div id="briefing-tag" class="modal-kicker">SCENARIO 2 OF 4 • HEAVY RAIN</div>
+      <h2 id="briefing-title">Wet Asphalt Glare &amp; Raindrops!</h2>
+      <p id="briefing-body" class="modal-body"></p>
+      <div class="info-callout">
+        <strong>Real-World Engineering:</strong> <span id="briefing-realworld"></span>
+      </div>
+      <div class="info-callout hint-callout">
+        <strong>Tuning Strategy:</strong> <span id="briefing-hint"></span>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-briefing-start" class="btn-primary" type="button">START SCENARIO</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACCESSIBLE K-12 VOCABULARY GLOSSARY MODAL -->
+  <div id="glossary-modal" class="modal-backdrop hidden">
+    <div class="modal-card glossary-modal-card">
+      <div class="glossary-header">
+        <div>
+          <div class="modal-kicker">K-12 PERCEPTION FIELD GUIDE</div>
+          <h2 style="margin:0">Sensor Fusion Vocabulary</h2>
+        </div>
+        <button id="btn-glossary-close" class="btn-secondary" type="button">CLOSE</button>
+      </div>
+      <div id="glossary-grid" class="glossary-grid"></div>
+    </div>
+  </div>
+
+  <!-- MISSION DEBRIEF / LEVEL COMPLETE MODAL -->
+  <div id="debrief-modal" class="modal-backdrop hidden">
+    <div class="modal-card" style="text-align:center">
+      <div class="modal-kicker">SCENARIO DEBRIEF</div>
+      <h2 id="debrief-title">Scenario Complete!</h2>
+      <div id="debrief-stars" class="debrief-stars">★★★</div>
+      <div class="debrief-grid">
+        <div class="debrief-stat">
+          <span>SAFETY SCORE</span>
+          <strong id="debrief-safety">98%</strong>
+        </div>
+        <div class="debrief-stat">
+          <span>EFFICIENCY</span>
+          <strong id="debrief-efficiency">95%</strong>
+        </div>
+        <div class="debrief-stat">
+          <span>PHANTOM BRAKES</span>
+          <strong id="debrief-phantom">0</strong>
+        </div>
+        <div class="debrief-stat">
+          <span>NEAR MISSES</span>
+          <strong id="debrief-nearmiss">0</strong>
+        </div>
+      </div>
+      <div class="info-callout" style="text-align:left">
+        <strong>Key Takeaway:</strong> <span id="debrief-takeaway"></span>
+      </div>
+      <div class="modal-footer" style="justify-content:center">
+        <button id="btn-debrief-replay" class="btn-secondary" type="button">REPLAY</button>
+        <button id="btn-debrief-next" class="btn-primary" type="button">NEXT SCENARIO</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
